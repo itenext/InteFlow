@@ -80,6 +80,8 @@ export function describe(
   const after = asObject(row.after);
   const name = typeof meta.name === 'string' ? meta.name : 'a member';
   const title = typeof meta.title === 'string' ? `"${meta.title}"` : '';
+  const task =
+    typeof meta.ref === 'string' ? `${meta.ref} ${title}`.trim() : 'a task';
 
   switch (row.action) {
     case 'project.created':
@@ -134,9 +136,44 @@ export function describe(
       }
       return `updated the milestone ${title}`.trim();
     }
+    case 'task.created':
+      return `created task ${task}`;
+    case 'task.updated':
+      return `updated task ${task}`;
+    case 'task.assignees_changed': {
+      const added = stringList(meta.added);
+      const removed = stringList(meta.removed);
+      const parts = [
+        ...(added.length ? [`assigned ${joinWords(added)}`] : []),
+        ...(removed.length ? [`unassigned ${joinWords(removed)}`] : []),
+      ];
+      return `${parts.length ? joinWords(parts) : 'changed the assignees'} on ${task}`;
+    }
+    case 'task.started':
+      return `started ${task}`;
+    case 'task.submitted':
+      return `submitted ${task} for review`;
+    case 'task.approved':
+      return `approved ${task}`;
+    case 'task.changes_requested':
+      return `requested changes on ${task}`;
+    case 'task.reopened':
+      return `reopened ${task}`;
+    case 'task.held':
+      return `put ${task} on hold`;
+    case 'task.resumed':
+      return `took ${task} off hold`;
+    case 'task.comment_deleted':
+      return `deleted a comment on ${task}`;
     default:
       return row.action;
   }
+}
+
+function stringList(value: unknown): string[] {
+  return Array.isArray(value)
+    ? value.filter((v): v is string => typeof v === 'string')
+    : [];
 }
 
 function joinWords(words: string[]): string {

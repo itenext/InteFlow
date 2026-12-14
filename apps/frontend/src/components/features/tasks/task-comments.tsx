@@ -1,0 +1,193 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import type { TaskCommentView, TaskDetail } from '@inteflow/shared';
+import { Alert } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
+import { useAuth } from '@/contexts/auth-context';
+import { formatDateTime, initials } from '@/lib/format';
+import { errorMessage } from '@/services/api-client';
+import * as tasksApi from '@/services/tasks.api';
+
+const textareaClass =
+  'block w-full rounded-lg border border-border bg-white px-3 py-2 text-sm text-slate-900 focus:border-royal-500 focus:outline-none focus:ring-2 focus:ring-royal-500/20';
+
+export function TaskComments({ task }: { task: TaskDetail }) {
+  const { user } = useAuth();
+  const [comments, setComments] = useState<TaskCommentView[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [body, setBody] = useState('');
+  const [editing, setEditing] = useState<{ id: string; body: string } | null>(
+    null,
+  );
+  const [busy, setBusy] = useState(false);
+  const canComment = task.allowedActions.includes('comment');
+
+  useEffect(() => {
+    let active = true;
+    tasksApi
+      .listComments(task.id)
+      .then((list) => active && setComments(list))
+      .catch((err) => active && setError(errorMessage(err)));
+    return () => {
+      active = false;
+    };
+  }, [task.id]);
+
+  async function run(
+    call: () => Promise<TaskCommentView[]>,
+    after?: () => void,
+  ) {
+    setBusy(true);
+    setError(null);
+    try {
+      setComments(await call());
+      after?.();
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="space-y-4">
+      {error && <Alert tone="error">{error}</Alert>}
+      {comments === null && !error && (
+        <p className="py-6 text-center text-sm text-slate-500">Loading…</p>
+      )}
+      {comments?.length === 0 && (
+        <p className="py-6 text-center text-sm text-slate-500">
+          No comments yet.
+        </p>
+      )}
+      <ol className="space-y-4">
+        {comments?.map((c) => (
+          <li key={c.id} className="flex gap-3">
+            <span
+              aria-hidden="true"
+              className="flex size-8 shrink-0 items-center justify-center rounded-full bg-slate-100 text-[11px] font-semibold text-slate-600"
+            >
+              {initials(c.author.name)}
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="text-sm">
+                <span className="font-medium text-navy-900">
+                  {c.author.name}
+                </span>{' '}
+                <span className="text-xs text-slate-500">
+                  {formatDateTime(c.createdAt, user?.timezone)}
+                  {c.editedAt && !c.deletedAt && ' · edited'}
+                </span>
+              </p>
+              {editing?.id === c.id ? (
+                <form
+                  className="mt-1 space-y-2"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    void run(
+                      () => tasksApi.editComment(task.id, c.id, editing.body),
+                      () => setEditing(null),
+                    );
+                  }}
+                >
+                  <textarea
+                    aria-label="Edit comment"
+                    rows={3}
+                    required
+                    maxLength={5000}
+                    value={editing.body}
+                    onChange={(e) =>
+                      setEditing({ id: c.id, body: e.target.value })
+                    }
+                    className={textareaClass}
+                  />
+                  <div className="flex gap-2">
+                    <Button type="submit" size="sm" loading={busy}>
+                      Save
+                    </Button>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => setEditing(null)}
+                    >
+                      Cancel
+                    </Button>
+                  </div>
+                </form>
+              ) : c.deletedAt ? (
+                <p className="mt-0.5 text-sm italic text-slate-400">
+                  This comment was deleted.
+                </p>
+              ) : (
+                <p className="mt-0.5 whitespace-pre-line text-sm text-slate-700">
+                  {c.body}
+                </p>
+              )}
+              {editing?.id !== c.id && (c.canEdit || c.canDelete) && (
+                <div className="mt-1 flex gap-3 text-xs">
+                  {c.canEdit && (
+                    <button
+                      type="button"
+                      className="font-medium text-royal-700 hover:underline"
+                      onClick={() =>
+                        setEditing({ id: c.id, body: c.body ?? '' })
+                      }
+                    >
+                      Edit
+                    </button>
+                  )}
+                  {c.canDelete && (
+                    <button
+                      type="button"
+                      className="font-medium text-red-700 hover:underline"
+                      disabled={busy}
+                      onClick={() =>
+                        run(() => tasksApi.deleteComment(task.id, c.id))
+                      }
+                    >
+                      Delete
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+          </li>
+        ))}
+      </ol>
+      {canComment && (
+        <form
+          className="space-y-2 border-t border-border pt-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void run(
+              () => tasksApi.addComment(task.id, body),
+              () => setBody(''),
+            );
+          }}
+        >
+          <textarea
+            aria-label="Write a comment"
+            rows={3}
+            required
+            maxLength={5000}
+            placeholder="Write a comment"
+            value={body}
+            onChange={(e) => setBody(e.target.value)}
+            className={textareaClass}
+          />
+          <div className="flex justify-end">
+            <Button
+              type="submit"
+              size="sm"
+              loading={busy}
+              disabled={!body.trim()}
+            >
+              Comment
+            </Button>
+          </div>
+        </form>
+      )}
+    </div>
+  );
+}

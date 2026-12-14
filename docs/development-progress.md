@@ -4,12 +4,37 @@
 | ----- | ---------------------------------------------- | --------------- |
 | 1     | Foundation                                     | Done (merged)   |
 | 2     | Authentication and user management             | Done (merged)   |
-| 3     | Project management                             | Done, in review |
-| 4     | Task management and approval workflow          | Not started     |
+| 3     | Project management                             | Done (merged)   |
+| 4     | Task management and approval workflow          | Done, in review |
 | 5     | Team Member workspace                          | Not started     |
 | 6     | Collaboration (messages, notifications, files) | Not started     |
 | 7     | Reports and analytics                          | Not started     |
 | 8     | Testing and deployment                         | Not started     |
+
+## Stage 4 — Task management and approval workflow (2026-12-14)
+
+### Built
+
+- Database: `tasks`, `task_assignees`, `task_assignment_history`, `task_updates`, `task_comments`, `task_reviews`, with safeguards. The key one: a task can be `COMPLETED` only with the id of an `APPROVE` review of that same task (CHECK + trigger), and review history is append-only.
+- One state machine (`tasks/task-state-machine.ts`) decides every status change and who may make it. Assignees start and submit; only the Admin approves, requests changes (feedback required), reopens (reason required), holds and resumes. Each change locks the task row, so two reviews at once cannot both apply.
+- Tasks API: list with search (title or ref), project, milestone, status, priority, assignee, overdue and sort; create with several assignees; edit details (never status); set assignees with history; progress updates per assignee (task progress = average); comments (edit own, delete own or as Admin); review history; calendar of due dates and milestones.
+- Overdue is calculated (due date before today in the organisation timezone, and not Completed), never stored.
+- Related rules: a project member with open tasks cannot be removed; a milestone with tasks cannot be deleted; tasks of archived projects are read-only. Project Activity now includes task events ("approved WEB-1 …").
+- Frontend: Tasks page for the Admin (filters, "In Review" queue), New/Edit task, task page with workflow buttons shown only when allowed, review and feedback dialogs, progress updates, comments, review history, assignees with individual progress; Tasks tab on every project (members see their project's tasks here); Calendar (month grid, agenda on phones).
+- Fixed: after signing out, the sign-in form kept its previous state (disabled button, old email). It is now cleared after each sign-in.
+
+### Verified
+
+- 65 e2e tests (14 new): numbering, assignment rules, visibility (404 for non-members on every task route), the full cycle (start → update → submit → request changes → resubmit → approve → reopen), members never completing a task, status not changeable through PATCH, the database refusing COMPLETED without an approving review, two simultaneous reviews (exactly one wins), hold/resume, assignment history and averaged progress, comment permissions, overdue filter, calendar visibility and range, archived projects frozen, milestone deletion blocked.
+- 23 backend unit tests (7 new for the state machine) + 5 shared.
+- Browser walkthrough: Admin creates a task → member starts, posts progress with a blocker, submits → Admin sees it in the review queue, requests changes → member sees the feedback, resubmits, comments → Admin approves → review history → project Tasks tab → calendar → mobile. No console errors except the expected 401 from the sign-in page's session check.
+
+### Decisions made during Stage 4 (defaults from the plan)
+
+- On Hold is an Admin action (as proposed in the plan). Members cannot put tasks on hold.
+- The Admin cannot start or submit work on behalf of members; assignees must be Team Members of the project.
+- A submission needs a short summary of what was done; approval feedback is optional, change requests and reopenings need a reason.
+- The Team Member sidebar items "My Tasks" and "Calendar" arrive with Stage 5 (Member workspace); until then members reach their tasks from each project's Tasks tab.
 
 ## Stage 3 — Project management (2026-12-14)
 

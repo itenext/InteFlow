@@ -101,6 +101,18 @@ export class ProjectMembersService {
         'The project owner cannot be removed. Choose a new owner first.',
       );
     }
+    const openTasks = await this.prisma.task.count({
+      where: {
+        projectId,
+        status: { not: 'COMPLETED' },
+        assignees: { some: { userId } },
+      },
+    });
+    if (openTasks > 0) {
+      throw new BadRequestException(
+        `This person is assigned to ${openTasks} open task${openTasks === 1 ? '' : 's'} in this project. Reassign ${openTasks === 1 ? 'it' : 'them'} first.`,
+      );
+    }
     const membership = await this.prisma.projectMember.findFirst({
       where: { projectId, userId, removedAt: null },
       include: { user: { select: { name: true } } },

@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import type { MilestoneView } from '@inteflow/shared';
 import type { Milestone, Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../database/prisma.service.js';
@@ -123,6 +127,12 @@ export class MilestonesService {
   ): Promise<void> {
     await this.access.getEditable(projectId);
     const milestone = await this.getOrThrow(projectId, milestoneId);
+    const linked = await this.prisma.task.count({ where: { milestoneId } });
+    if (linked > 0) {
+      throw new BadRequestException(
+        `${linked} task${linked === 1 ? ' is' : 's are'} linked to this milestone. Move ${linked === 1 ? 'it' : 'them'} to another milestone first.`,
+      );
+    }
     await this.prisma.$transaction(async (tx) => {
       await tx.milestone.delete({ where: { id: milestoneId } });
       await this.audit.record(

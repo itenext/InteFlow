@@ -22,19 +22,29 @@ export async function createTestApp(): Promise<INestApplication<App>> {
   return app;
 }
 
+/** Append-only tables whose TRUNCATE trigger is paused while resetting. */
+const PROTECTED = [
+  ['activity_logs', 'activity_logs_no_truncate'],
+  ['task_reviews', 'task_reviews_no_truncate'],
+] as const;
+
 /** Empties every table except organization_settings (reset to defaults). */
 export async function resetDatabase(prisma: PrismaService): Promise<void> {
-  await prisma.$executeRawUnsafe(
-    'ALTER TABLE activity_logs DISABLE TRIGGER activity_logs_no_truncate',
-  );
+  for (const [table, trigger] of PROTECTED) {
+    await prisma.$executeRawUnsafe(
+      `ALTER TABLE ${table} DISABLE TRIGGER ${trigger}`,
+    );
+  }
   try {
     await prisma.$executeRawUnsafe(
-      'TRUNCATE activity_logs, refresh_tokens, users CASCADE',
+      'TRUNCATE activity_logs, task_reviews, refresh_tokens, users CASCADE',
     );
   } finally {
-    await prisma.$executeRawUnsafe(
-      'ALTER TABLE activity_logs ENABLE TRIGGER activity_logs_no_truncate',
-    );
+    for (const [table, trigger] of PROTECTED) {
+      await prisma.$executeRawUnsafe(
+        `ALTER TABLE ${table} ENABLE TRIGGER ${trigger}`,
+      );
+    }
   }
   await prisma.organizationSettings.update({
     where: { id: 1 },

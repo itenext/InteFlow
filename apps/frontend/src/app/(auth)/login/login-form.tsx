@@ -40,8 +40,14 @@ export function LoginForm() {
     try {
       await login({ email, password, rememberMe });
       // The effect above redirects once the session is stored.
+      // Next.js may keep this page's state for back navigation, so clear
+      // it: after signing out, the form must be empty and usable again.
+      setEmail('');
+      setPassword('');
+      setRememberMe(false);
     } catch (err) {
       setError(errorMessage(err));
+    } finally {
       setSubmitting(false);
     }
   }
