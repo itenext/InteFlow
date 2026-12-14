@@ -25,7 +25,7 @@ export interface NavItem {
 }
 
 /** The stage the app is currently built up to. Raise it as stages ship. */
-export const CURRENT_STAGE = 2;
+export const CURRENT_STAGE = 3;
 
 export const ADMIN_NAV: NavItem[] = [
   { label: 'Dashboard', href: '/dashboard', icon: LayoutDashboard, stage: 1 },
@@ -52,7 +52,7 @@ export const ADMIN_NAV: NavItem[] = [
 
 export const MEMBER_NAV: NavItem[] = [
   { label: 'Dashboard', href: '/dashboard', icon: LayoutDashboard, stage: 1 },
-  { label: 'My Projects', href: '/my-projects', icon: FolderKanban, stage: 5 },
+  { label: 'My Projects', href: '/projects', icon: FolderKanban, stage: 3 },
   { label: 'My Tasks', href: '/my-tasks', icon: ListChecks, stage: 5 },
   { label: 'My Work Logs', href: '/my-work-logs', icon: NotebookPen, stage: 5 },
   { label: 'Calendar', href: '/calendar', icon: CalendarDays, stage: 5 },

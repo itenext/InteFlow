@@ -12,6 +12,7 @@ import {
 import { validateEnv, type Env } from './config/env.validation.js';
 import { DatabaseModule } from './database/database.module.js';
 import { HealthModule } from './health/health.module.js';
+import { ProjectsModule } from './projects/projects.module.js';
 import { UsersModule } from './users/users.module.js';
 
 const FIFTEEN_MINUTES_MS = 15 * 60 * 1000;
@@ -44,6 +45,7 @@ const FIFTEEN_MINUTES_MS = 15 * 60 * 1000;
     HealthModule,
     AuthModule,
     UsersModule,
+    ProjectsModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: AppThrottlerGuard }],
 })

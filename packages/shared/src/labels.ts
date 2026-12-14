@@ -1,4 +1,10 @@
-import type { Priority, ProjectStatus, Role, TaskStatus } from './enums.js';
+import type {
+  MilestoneStatus,
+  Priority,
+  ProjectStatus,
+  Role,
+  TaskStatus,
+} from './enums.js';
 
 /** Human-readable labels for the UI. */
 export const ROLE_LABELS: Record<Role, string> = {
@@ -27,5 +33,11 @@ export const TASK_STATUS_LABELS: Record<TaskStatus, string> = {
   ON_HOLD: 'On Hold',
   IN_REVIEW: 'In Review',
   REVISION_REQUIRED: 'Revision Required',
+  COMPLETED: 'Completed',
+};
+
+export const MILESTONE_STATUS_LABELS: Record<MilestoneStatus, string> = {
+  PLANNED: 'Planned',
+  IN_PROGRESS: 'In Progress',
   COMPLETED: 'Completed',
 };

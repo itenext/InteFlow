@@ -15,13 +15,24 @@ export type AuditAction =
   | 'user.reactivated'
   | 'user.credentials_reset'
   | 'user.profile_updated'
-  | 'admin.bootstrapped';
+  | 'admin.bootstrapped'
+  | 'project.created'
+  | 'project.updated'
+  | 'project.archived'
+  | 'project.unarchived'
+  | 'project.member_added'
+  | 'project.member_removed'
+  | 'milestone.created'
+  | 'milestone.updated'
+  | 'milestone.deleted';
 
 export interface AuditEntry {
   actorId: string | null;
   action: AuditAction;
   entityType: string;
   entityId?: string | null;
+  /** The project this happened in, for the Project Activity feed. */
+  projectId?: string | null;
   before?: Prisma.InputJsonValue;
   after?: Prisma.InputJsonValue;
   metadata?: Prisma.InputJsonValue;
@@ -44,6 +55,7 @@ export class AuditService {
         action: entry.action,
         entityType: entry.entityType,
         entityId: entry.entityId ?? null,
+        projectId: entry.projectId ?? null,
         before: entry.before,
         after: entry.after,
         metadata: entry.metadata,
