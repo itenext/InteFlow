@@ -1,7 +1,8 @@
-import { AppShell } from '@/components/layout/app-shell';
+import { AuthGate } from '@/components/layout/auth-gate';
 
-// Stage 1 has no sign-in yet, so the shell previews the Admin layout.
-// Stage 2 replaces this with the signed-in user's role from the API.
+// Signed-in pages render only after the browser restores the session
+// (the access token lives in memory). Each page therefore sets
+// `export const instant = false` to skip instant-navigation prerendering.
 export default function AppLayout({ children }: LayoutProps<'/'>) {
-  return <AppShell role="ADMIN">{children}</AppShell>;
+  return <AuthGate>{children}</AuthGate>;
 }

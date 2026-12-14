@@ -2,14 +2,14 @@
 
 import { useEffect, useState } from 'react';
 import { Menu, X } from 'lucide-react';
-import type { Role } from '@inteflow/shared';
-import { ROLE_LABELS } from '@inteflow/shared';
+import type { PublicUser } from '@inteflow/shared';
 import { navigationFor } from '@/config/navigation';
 import { Brand } from './brand';
 import { SidebarNav } from './sidebar-nav';
+import { UserMenu } from './user-menu';
 
 interface AppShellProps {
-  role: Role;
+  user: PublicUser;
   children: React.ReactNode;
 }
 
@@ -17,9 +17,9 @@ interface AppShellProps {
  * Responsive application frame: a fixed sidebar on desktop, a slide-in
  * drawer on mobile and tablet, and a compact top bar.
  */
-export function AppShell({ role, children }: AppShellProps) {
+export function AppShell({ user, children }: AppShellProps) {
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const items = navigationFor(role);
+  const items = navigationFor(user.role);
 
   // Links close the drawer through onNavigate; Escape closes it too.
   useEffect(() => {
@@ -88,13 +88,8 @@ export function AppShell({ role, children }: AppShellProps) {
           <Menu className="size-5" aria-hidden="true" />
         </button>
         <Brand className="lg:hidden" />
-        <div className="ml-auto flex items-center gap-3">
-          <span className="hidden text-xs text-slate-500 sm:inline">
-            Viewing as
-          </span>
-          <span className="rounded-full bg-royal-50 px-2.5 py-1 text-xs font-medium text-royal-700">
-            {ROLE_LABELS[role]}
-          </span>
+        <div className="ml-auto">
+          <UserMenu user={user} />
         </div>
       </header>
 
