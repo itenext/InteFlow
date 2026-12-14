@@ -2,14 +2,39 @@
 
 | Stage | Name                                           | Status          |
 | ----- | ---------------------------------------------- | --------------- |
-| 1     | Foundation                                     | Done, in review |
-| 2     | Authentication and user management             | Not started     |
-| 3     | Project management                             | Not started     |
+| 1     | Foundation                                     | Done (merged)   |
+| 2     | Authentication and user management             | Done (merged)   |
+| 3     | Project management                             | Done, in review |
 | 4     | Task management and approval workflow          | Not started     |
 | 5     | Team Member workspace                          | Not started     |
 | 6     | Collaboration (messages, notifications, files) | Not started     |
 | 7     | Reports and analytics                          | Not started     |
 | 8     | Testing and deployment                         | Not started     |
+
+## Stage 3 — Project management (2026-12-14)
+
+### Built
+
+- Database: `projects`, `project_members` (membership history), `milestones`, and `activity_logs.project_id`, with safeguards (key format, date order, archive consistency, one current membership, completed milestones).
+- One access policy (`ProjectAccessService`): the Admin sees every project; a Team Member sees a project only while they are a member; anyone else gets 404. Every change is Admin only, and archived projects are read-only.
+- Projects API: list with search, status, priority, archived filter, sort and pagination; create (owner added as member, optional initial members); edit (key never changes, a new owner becomes a member); archive and restore (previous status comes back).
+- Members API: add active accounts, remove with history kept, owner cannot be removed; emails shown to the Admin only.
+- Milestones API: create, edit, complete/reopen, delete.
+- Project Activity feed built from the audit log, with readable sentences ("changed the status to Active", "completed the milestone \"Launch\"").
+- Frontend: Projects list (cards, filters, archived filter, sort, pagination, empty states); New project form (suggested key, owner, members); project page with Overview, Members, Milestones (overdue shown in red) and Activity tabs; Edit page; archive/restore with confirmation. Team Members get "My Projects" (read-only). Sidebar now at Stage 3.
+
+### Verified
+
+- 51 e2e tests (13 new for projects): creation rules, duplicate/invalid keys, inactive owners, visibility (404 for non-members on every route), member read-only access (403 on changes), filters, edit rules, archive/restore, membership history, milestone lifecycle and ordering, activity feed.
+- 16 unit tests (3 new for activity sentences) + 3 shared.
+- Browser walkthrough: Admin creates a project → overview → members → adds milestones → activity → edits status → archives (hidden from list, shown with "Archived only") → restores → Team Member sees it under My Projects without Edit/Archive → mobile layout. No console errors except the expected 401 from the sign-in page's session check.
+
+### Decisions made during Stage 3 (defaults from the plan)
+
+- Only the Admin creates and changes projects, members and milestones; the project owner is the accountable person, not an extra permission level. (Can be widened later if wanted.)
+- The member pickers offer Team Members only, since the Admin already sees every project. The Admin can still be a project owner.
+- Milestones can be deleted (with an audit record). From Stage 4, deleting a milestone that has tasks will be blocked.
+- Project keys: 2–10 upper-case letters or digits, starting with a letter; suggested from the name.
 
 ## Stage 2 — Authentication and user management (2026-12-14)
 

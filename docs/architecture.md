@@ -51,6 +51,8 @@ The e2e tests call the same `configureApp()` so they test the real configuration
 - **Only an Admin review can complete a task.** Enforced by the review endpoint, the state machine and a database CHECK constraint (Stage 4).
 - **Account limit and single Admin** are enforced in a locking transaction and by a partial unique index.
 - **Sessions:** 15-minute access token in browser memory; rotating refresh token in an httpOnly SameSite=Strict cookie on the frontend's origin. The Next.js `proxy.ts` sends visitors without the cookie to `/login`; `AuthGate` restores the session in the browser and enforces the temporary-password step. The API remains the real check.
+- **Project visibility** is decided only in `apps/backend/src/projects/project-access.service.ts`: the Admin sees every project, a Team Member only projects they currently belong to, and anyone else gets 404 (not 403), so private projects stay invisible. Later modules (tasks, files, messages) reuse it.
+- **Calendar dates** (due dates, start and target dates) are stored as `date` and sent as `YYYY-MM-DD`, with no timezone shift.
 - **Audit:** `AuditService.record()` is called inside the same transaction as the change it records.
 - **No fake data.** Dashboard numbers come from database queries; screens that are not built yet are shown as disabled "Soon" items.
 - **UTC in the database**, rendered in the user's timezone (default `Asia/Kolkata`).
@@ -74,10 +76,10 @@ Frontend:
 src/proxy.ts         redirects visitors without a session cookie to /login
 src/app/(auth)/      sign-in and the forced change-password page
 src/contexts/        AuthProvider (session, login, logout, token renewal)
-src/app/(app)/       signed-in pages inside the AppShell
+src/app/(app)/       signed-in pages inside the AppShell (dashboard, team, projects, profile)
 src/components/ui/        generic building blocks (Card, StatusBadge)
 src/components/layout/    AppShell, sidebar, brand
-src/components/features/  feature components (SystemStatusCard)
+src/components/features/  feature components (team/, projects/, profile/)
 src/config/          navigation per role
 src/hooks/           React hooks (useHealth)
 src/services/        API client + one file per API module

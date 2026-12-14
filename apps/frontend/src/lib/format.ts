@@ -35,3 +35,22 @@ export function initials(name: string): string {
     .map((part) => part[0]!.toUpperCase())
     .join('');
 }
+
+/**
+ * Formats a calendar date ("YYYY-MM-DD", e.g. a due date). Calendar dates
+ * have no time of day, so they are shown as-is, without a timezone shift.
+ */
+export function formatDay(value: string | null | undefined): string {
+  if (!value) return '—';
+  return new Intl.DateTimeFormat('en-IN', {
+    dateStyle: 'medium',
+    timeZone: 'UTC',
+  }).format(new Date(`${value}T00:00:00Z`));
+}
+
+/** Today's date ("YYYY-MM-DD") in the given timezone. */
+export function todayIn(timezone?: string | null): string {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: timezone ?? undefined,
+  }).format(new Date());
+}

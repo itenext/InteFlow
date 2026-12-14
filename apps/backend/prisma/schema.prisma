@@ -60,6 +60,13 @@ model User {
   refreshTokens RefreshToken[]
   activityLogs  ActivityLog[]
 
+  ownedProjects         Project[]       @relation("ProjectOwner")
+  createdProjects       Project[]       @relation("ProjectCreator")
+  projectMemberships    ProjectMember[] @relation("ProjectMemberUser")
+  addedProjectMembers   ProjectMember[] @relation("ProjectMemberAddedBy")
+  removedProjectMembers ProjectMember[] @relation("ProjectMemberRemovedBy")
+  createdMilestones     Milestone[]
+
   @@index([role, isActive])
   @@map("users")
 }
@@ -90,6 +97,8 @@ model RefreshToken {
 model ActivityLog {
   id         String   @id @default(uuid()) @db.Uuid
   actorId    String?  @map("actor_id") @db.Uuid
+  /// Set for anything that happens inside a project (feeds Project Activity).
+  projectId  String?  @map("project_id") @db.Uuid
   action     String
   entityType String   @map("entity_type")
   entityId   String?  @map("entity_id")
@@ -98,10 +107,104 @@ model ActivityLog {
   metadata   Json?
   createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
 
-  actor User? @relation(fields: [actorId], references: [id], onDelete: Restrict)
+  actor   User?    @relation(fields: [actorId], references: [id], onDelete: Restrict)
+  project Project? @relation(fields: [projectId], references: [id], onDelete: Restrict)
 
+  @@index([projectId, createdAt])
   @@index([entityType, entityId])
   @@index([actorId, createdAt])
   @@index([createdAt])
   @@map("activity_logs")
+}
+
+enum ProjectStatus {
+  PLANNED
+  ACTIVE
+  ON_HOLD
+  COMPLETED
+  ARCHIVED
+}
+
+enum Priority {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum MilestoneStatus {
+  PLANNED
+  IN_PROGRESS
+  COMPLETED
+}
+
+/// A project. Private by default: Team Members see it only while they are
+/// members. Archived, never deleted.
+model Project {
+  id                  String         @id @default(uuid()) @db.Uuid
+  /// Short unique code used in task references (e.g. WEB-12). Never changes.
+  key                 String         @unique
+  name                String
+  description         String?
+  ownerId             String         @map("owner_id") @db.Uuid
+  priority            Priority       @default(MEDIUM)
+  status              ProjectStatus  @default(PLANNED)
+  /// Status to restore when the project is taken out of the archive.
+  statusBeforeArchive ProjectStatus? @map("status_before_archive")
+  startDate           DateTime?      @map("start_date") @db.Date
+  targetDate          DateTime?      @map("target_date") @db.Date
+  createdById         String         @map("created_by_id") @db.Uuid
+  archivedAt          DateTime?      @map("archived_at") @db.Timestamptz(3)
+  createdAt           DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  owner      User            @relation("ProjectOwner", fields: [ownerId], references: [id], onDelete: Restrict)
+  createdBy  User            @relation("ProjectCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  members    ProjectMember[]
+  milestones Milestone[]
+  activity   ActivityLog[]
+
+  @@index([status])
+  @@index([ownerId])
+  @@map("projects")
+}
+
+/// Project membership. Removing a member sets removed_at (history is kept);
+/// at most one current membership per user and project (see migration).
+model ProjectMember {
+  id          String    @id @default(uuid()) @db.Uuid
+  projectId   String    @map("project_id") @db.Uuid
+  userId      String    @map("user_id") @db.Uuid
+  addedById   String    @map("added_by_id") @db.Uuid
+  addedAt     DateTime  @default(now()) @map("added_at") @db.Timestamptz(3)
+  removedById String?   @map("removed_by_id") @db.Uuid
+  removedAt   DateTime? @map("removed_at") @db.Timestamptz(3)
+
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  user      User    @relation("ProjectMemberUser", fields: [userId], references: [id], onDelete: Restrict)
+  addedBy   User    @relation("ProjectMemberAddedBy", fields: [addedById], references: [id], onDelete: Restrict)
+  removedBy User?   @relation("ProjectMemberRemovedBy", fields: [removedById], references: [id], onDelete: Restrict)
+
+  @@index([userId, removedAt])
+  @@index([projectId, removedAt])
+  @@map("project_members")
+}
+
+model Milestone {
+  id          String          @id @default(uuid()) @db.Uuid
+  projectId   String          @map("project_id") @db.Uuid
+  title       String
+  description String?
+  dueDate     DateTime?       @map("due_date") @db.Date
+  status      MilestoneStatus @default(PLANNED)
+  completedAt DateTime?       @map("completed_at") @db.Timestamptz(3)
+  createdById String          @map("created_by_id") @db.Uuid
+  createdAt   DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  createdBy User    @relation(fields: [createdById], references: [id], onDelete: Restrict)
+
+  @@index([projectId, dueDate])
+  @@map("milestones")
 }

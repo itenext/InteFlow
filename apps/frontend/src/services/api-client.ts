@@ -127,6 +127,11 @@ async function rawEnvelope<T>(
     );
   }
 
+  if (response.status === 204) {
+    // No content (e.g. a successful delete).
+    return { success: true, data: undefined as T };
+  }
+
   const body = (await response
     .json()
     .catch(() => null)) as ApiResponse<T> | null;
