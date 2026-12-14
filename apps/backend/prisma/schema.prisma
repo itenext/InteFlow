@@ -1,0 +1,29 @@
+// InteFlow database schema.
+//
+// Every change goes through a version-controlled migration:
+//   npm run db:migrate -- --name describe_the_change
+// Conventions: UUID ids, snake_case table/column names, timestamps in UTC.
+// The full schema grows stage by stage (see docs/database.md).
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "esm"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+/// Organisation-wide settings. Exactly one row (id = 1).
+/// max_active_users enforces the Version 1 limit of 10 active accounts.
+model OrganizationSettings {
+  id               Int      @id @default(1)
+  organizationName String   @default("Intenext Solutions") @map("organization_name")
+  maxActiveUsers   Int      @default(10) @map("max_active_users")
+  defaultTimezone  String   @default("Asia/Kolkata") @map("default_timezone")
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("organization_settings")
+}

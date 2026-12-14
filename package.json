@@ -1,0 +1,42 @@
+{
+  "name": "inteflow",
+  "version": "0.1.0",
+  "private": true,
+  "description": "InteFlow by Intenext Solutions: internal project management and team collaboration platform.",
+  "license": "UNLICENSED",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=22.12",
+    "npm": ">=11"
+  },
+  "scripts": {
+    "build:shared": "npm run build -w @inteflow/shared",
+    "dev": "npm run build:shared && concurrently -n api,web -c blue,magenta \"npm run start:dev -w @inteflow/backend\" \"npm run dev -w @inteflow/frontend\"",
+    "dev:backend": "npm run build:shared && npm run start:dev -w @inteflow/backend",
+    "dev:frontend": "npm run build:shared && npm run dev -w @inteflow/frontend",
+    "build": "npm run build:shared && npm run build -w @inteflow/backend && npm run build -w @inteflow/frontend",
+    "lint": "npm run lint --workspaces --if-present",
+    "typecheck": "npm run build:shared && npm run typecheck --workspaces --if-present",
+    "test": "npm run build:shared && npm run test --workspaces --if-present",
+    "test:e2e": "npm run build:shared && npm run test:e2e -w @inteflow/backend",
+    "format": "prettier --write .",
+    "db:up": "docker compose --env-file .env -f infra/docker-compose.yml up -d --wait",
+    "db:down": "docker compose --env-file .env -f infra/docker-compose.yml down",
+    "db:migrate": "npm run prisma:migrate -w @inteflow/backend",
+    "db:generate": "npm run prisma:generate -w @inteflow/backend",
+    "db:studio": "npm run prisma:studio -w @inteflow/backend"
+  },
+  "devDependencies": {
+    "concurrently": "^10.1.0",
+    "prettier": "^3.10.3"
+  },
+  "allowScripts": {
+    "prisma@7.10.1": true,
+    "@prisma/engines@7.10.1": true,
+    "@scarf/scarf": false
+  },
+  "packageManager": "npm@11.21.3"
+}

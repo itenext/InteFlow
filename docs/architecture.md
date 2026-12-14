@@ -1,0 +1,81 @@
+# InteFlow architecture
+
+The approved plan is in the project's planning document ("InteFlow architecture and Stage 1 plan"). This file records what is built and the rules the code follows.
+
+## Overview
+
+```
+Browser ──HTTPS──▶ Next.js frontend (port 3000)
+                     │  /api/v1/* is forwarded (Next.js rewrite)
+                     ▼
+                   NestJS backend (port 4000, prefix /api/v1)
+                     │  Prisma (driver adapter: @prisma/adapter-pg)
+                     ▼
+                   PostgreSQL
+```
+
+- The frontend only displays data and calls the API. It never talks to the database and never decides business rules.
+- The browser always calls `/api/v1/...` on the frontend's own origin. Next.js forwards it to the backend (`API_INTERNAL_URL`). This keeps auth cookies first-party (Stage 2) and avoids CORS in normal use.
+- Realtime (Socket.IO, Stage 6) connects to the backend directly, authenticated with the access token.
+- File storage (Stage 6) will be S3-compatible and private, with short-lived signed URLs.
+
+## Stack (versions pinned in package.json)
+
+| Part       | Technology                                                                                |
+| ---------- | ----------------------------------------------------------------------------------------- |
+| Runtime    | Node.js 24 LTS (22.12+ supported), npm 11 workspaces                                      |
+| Frontend   | Next.js 16.5 (App Router, Cache Components), React 19, TypeScript, Tailwind CSS 4, Lucide |
+| Backend    | NestJS 12 (ESM), TypeScript 6, Express adapter, Swagger, Helmet, Vitest                   |
+| Database   | PostgreSQL 17 (16+ supported), Prisma ORM 7.10 with `prisma-client` generator             |
+| Validation | `class-validator` DTOs via the global `ValidationPipe`; Zod for environment variables     |
+
+## Backend request pipeline
+
+Every request passes the same steps, configured once in `apps/backend/src/app.setup.ts`:
+
+1. Helmet security headers, CORS restricted to `CORS_ORIGINS`.
+2. Global prefix `/api/v1`.
+3. (Stage 2) `AuthGuard` → `RolesGuard` → resource access policy.
+4. `ValidationPipe` with `whitelist` + `forbidNonWhitelisted`: unknown fields are rejected.
+5. Controller → service (business rules, transactions, audit log).
+6. `ResponseEnvelopeInterceptor` wraps success as `{ success: true, data, meta? }`.
+7. `AllExceptionsFilter` turns any error into `{ success: false, error: { statusCode, code, message, details? }, path, timestamp }`. Unexpected errors are logged on the server and shown to clients only as a generic message.
+
+The e2e tests call the same `configureApp()` so they test the real configuration.
+
+## Rules the code follows
+
+- **Backend is authoritative.** Hidden buttons are only convenience; every permission is checked in the API.
+- **Actor comes from the session**, never from a user id in the request body.
+- **One place per business rule.** Task status transitions will live only in `apps/backend/src/tasks/task-state-machine.ts` (Stage 4). Shared enums live in `packages/shared`.
+- **Only an Admin review can complete a task.** Enforced by the review endpoint, the state machine and a database CHECK constraint (Stage 4).
+- **Account limit and single Admin** are enforced in a locking transaction and by a partial unique index (Stage 2).
+- **No fake data.** Dashboard numbers come from database queries; screens that are not built yet are shown as disabled "Soon" items.
+- **UTC in the database**, rendered in the user's timezone (default `Asia/Kolkata`).
+
+## Folder layout
+
+See the README's "What's inside" table. Each backend feature module follows the same pattern:
+
+```
+src/<feature>/
+  <feature>.module.ts
+  <feature>.controller.ts
+  <feature>.service.ts
+  dto/
+  <feature>.service.spec.ts
+```
+
+Frontend:
+
+```
+src/app/(auth)/      public pages (login)
+src/app/(app)/       signed-in pages inside the AppShell
+src/components/ui/        generic building blocks (Card, StatusBadge)
+src/components/layout/    AppShell, sidebar, brand
+src/components/features/  feature components (SystemStatusCard)
+src/config/          navigation per role
+src/hooks/           React hooks (useHealth)
+src/services/        API client + one file per API module
+src/lib/             small helpers
+```
