@@ -1,0 +1,7 @@
+node_modules
+dist
+.next
+coverage
+apps/backend/src/generated
+apps/backend/prisma/migrations
+package-lock.json

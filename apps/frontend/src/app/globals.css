@@ -1,0 +1,53 @@
+@import 'tailwindcss';
+
+/*
+ * InteFlow brand tokens.
+ * Primary: deep navy. Accent: royal blue. Surfaces: white + light neutral grey.
+ * Use these through Tailwind classes such as bg-navy-900, text-royal-600, bg-surface.
+ */
+@theme {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+
+  --color-navy-50: #eef2fa;
+  --color-navy-100: #d9e1f2;
+  --color-navy-200: #b3c2e3;
+  --color-navy-300: #8299c9;
+  --color-navy-400: #536fa9;
+  --color-navy-500: #34508a;
+  --color-navy-600: #253d70;
+  --color-navy-700: #1b2f59;
+  --color-navy-800: #132345;
+  --color-navy-900: #0c1a36;
+  --color-navy-950: #070f22;
+
+  --color-royal-50: #edf2ff;
+  --color-royal-100: #dbe4ff;
+  --color-royal-200: #b8c9ff;
+  --color-royal-300: #8ea8fb;
+  --color-royal-400: #6283f3;
+  --color-royal-500: #3f63e6;
+  --color-royal-600: #2f4fd1;
+  --color-royal-700: #273fa9;
+  --color-royal-800: #243787;
+  --color-royal-900: #23326b;
+
+  --color-surface: #f5f7fb;
+  --color-border: #e3e8f0;
+
+  --radius-card: 0.75rem;
+  --shadow-card: 0 1px 2px rgb(12 26 54 / 0.06), 0 1px 3px rgb(12 26 54 / 0.04);
+}
+
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    @apply bg-surface text-slate-800 antialiased;
+  }
+
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-royal-500;
+  }
+}
