@@ -5,11 +5,33 @@
 | 1     | Foundation                                     | Done (merged)   |
 | 2     | Authentication and user management             | Done (merged)   |
 | 3     | Project management                             | Done (merged)   |
-| 4     | Task management and approval workflow          | Done, in review |
-| 5     | Team Member workspace                          | Not started     |
+| 4     | Task management and approval workflow          | Done (merged)   |
+| 5     | Team Member workspace                          | Done, in review |
 | 6     | Collaboration (messages, notifications, files) | Not started     |
 | 7     | Reports and analytics                          | Not started     |
 | 8     | Testing and deployment                         | Not started     |
+
+## Stage 5 — Team Member workspace (2026-12-14)
+
+### Built
+
+- Database: `work_logs` (one row per entry: date, project, optional task, summary, completed, next steps, blockers, minutes) with a 1–1440 minute CHECK.
+- Work logs API: members log their own work for today or up to 7 days back; project must be visible and active, task must belong to it; at most 24 hours per person per day (checked under a per-user, per-day lock); only the author edits or deletes within the window; deletions are audited. Admin reads everyone's logs and gets totals per Team Member (people with no logs are listed too).
+- Dashboard API: live counts for the signed-in person (members: their assigned tasks; Admin: all active projects). Nothing is stored.
+- Frontend: My Tasks (tasks assigned to me with filters), My Work Logs (add, edit and delete within 7 days, last-7-days total), Calendar for members, Admin Work Reports (date range and project filter, time per person, blockers), and real dashboard numbers for both roles. Sidebar now at Stage 5.
+
+### Verified
+
+- 70 e2e tests (5 new): own-logs only, dates outside the window and future dates refused, archived projects and tasks from other projects refused, the 24-hour limit, author-only edits and deletes, Admin totals including people with no logs, dashboard counts per role.
+- 23 backend unit tests + 5 shared; lint, typecheck and build clean.
+- Browser walkthrough: member dashboard, My Tasks, adding/editing/deleting a work log, member Calendar, Admin Work Reports and Admin dashboard. No console errors except the expected 401 from the sign-in page's session check.
+
+### Decisions made during Stage 5 (defaults from the plan)
+
+- Work logs can be added, edited or deleted for today and the previous 7 days only; older entries are locked.
+- Only the author changes a work log; the Admin can read all logs but not edit them.
+- A day's total is capped at 24 hours per person.
+- Logging time is separate from task progress: it never changes a task's status or progress.
 
 ## Stage 4 — Task management and approval workflow (2026-12-14)
 
@@ -34,7 +56,7 @@
 - On Hold is an Admin action (as proposed in the plan). Members cannot put tasks on hold.
 - The Admin cannot start or submit work on behalf of members; assignees must be Team Members of the project.
 - A submission needs a short summary of what was done; approval feedback is optional, change requests and reopenings need a reason.
-- The Team Member sidebar items "My Tasks" and "Calendar" arrive with Stage 5 (Member workspace); until then members reach their tasks from each project's Tasks tab.
+- The Team Member sidebar items "My Tasks" and "Calendar" arrived with Stage 5.
 
 ## Stage 3 — Project management (2026-12-14)
 

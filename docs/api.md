@@ -131,4 +131,22 @@ Related rules: a project member who still has open tasks in a project cannot be 
 | ------ | ----------- | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
 | GET    | `/calendar` | Signed in | `from`, `to` (`YYYY-MM-DD`, at most 62 days), `projectId?`. Task due dates and milestones of active projects the caller can see, with `isOverdue`. |
 
-Later endpoints (work logs, conversations, announcements, notifications, reports) follow the contracts in the master prompt and are added here when built.
+### Work logs (Stage 5)
+
+Each person logs only their own work; the author comes from the session, never from the request. Logging time never changes a task's status or progress.
+
+| Method | Path                | Auth      | Description                                                                                                                                                                                                                                                      |
+| ------ | ------------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/work-logs`        | Signed in | List, newest day first. Query: `from`, `to` (`YYYY-MM-DD`), `projectId`, `page`, `pageSize`. Members see only their own logs; the Admin can also filter by `userId`.                                                                                             |
+| GET    | `/work-logs/totals` | Admin     | `from`, `to` (at most 92 days), `projectId?`. Minutes, entries, days and blockers per active Team Member, including people who logged nothing.                                                                                                                   |
+| POST   | `/work-logs`        | Signed in | `{ workDate, projectId, taskId?, summary, completed?, nextSteps?, blockers?, minutesSpent }`. Date: today or up to 7 days back in the organisation timezone. The project must be visible and not archived; the task must belong to it. At most 24 hours per day. |
+| PATCH  | `/work-logs/:id`    | Author    | Same fields, within the 7-day window. Others get 404 (Admin 403).                                                                                                                                                                                                |
+| DELETE | `/work-logs/:id`    | Author    | Within the 7-day window. `204`; recorded in the audit log.                                                                                                                                                                                                       |
+
+### Dashboard (Stage 5)
+
+| Method | Path         | Auth      | Description                                                                                                                                                                                                               |
+| ------ | ------------ | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/dashboard` | Signed in | Live counts. Members: their assigned tasks (open, in review, revision required, overdue, due this week, completed this week), their active projects and minutes logged today. Admin: the same across all active projects. |
+
+Later endpoints (conversations, announcements, notifications, reports) follow the contracts in the master prompt and are added here when built.

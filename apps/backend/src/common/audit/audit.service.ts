@@ -35,7 +35,8 @@ export type AuditAction =
   | 'task.reopened'
   | 'task.held'
   | 'task.resumed'
-  | 'task.comment_deleted';
+  | 'task.comment_deleted'
+  | 'work_log.deleted';
 
 export interface AuditEntry {
   actorId: string | null;
