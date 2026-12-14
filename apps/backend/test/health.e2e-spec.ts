@@ -1,29 +1,21 @@
-import { Test } from '@nestjs/testing';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
-import { AppModule } from '../src/app.module.js';
-import { configureApp } from '../src/app.setup.js';
 import { PrismaService } from '../src/database/prisma.service.js';
+import { createTestApp } from './helpers.js';
 
-// Runs against the real PostgreSQL from DATABASE_URL (.env or CI service).
 describe('Health (e2e)', () => {
   let app: INestApplication<App>;
 
   beforeAll(async () => {
-    const moduleRef = await Test.createTestingModule({
-      imports: [AppModule],
-    }).compile();
-    app = moduleRef.createNestApplication();
-    configureApp(app);
-    await app.init();
+    app = await createTestApp();
   });
 
   afterAll(async () => {
     await app.close();
   });
 
-  it('GET /api/v1/health reports the API and database as up', async () => {
+  it('GET /api/v1/health is public and reports the database as up', async () => {
     const res = await request(app.getHttpServer())
       .get('/api/v1/health')
       .expect(200);
@@ -36,17 +28,15 @@ describe('Health (e2e)', () => {
     expect(typeof res.body.data.version).toBe('string');
   });
 
-  it('reads organisation settings created by the first migration', async () => {
-    const prisma = app.get(PrismaService);
-    const settings = await prisma.organizationSettings.upsert({
-      where: { id: 1 },
-      update: {},
-      create: { id: 1 },
-    });
+  it('has the organisation settings row created by the first migration', async () => {
+    const settings = await app
+      .get(PrismaService)
+      .organizationSettings.findUniqueOrThrow({ where: { id: 1 } });
     expect(settings.maxActiveUsers).toBe(10);
+    expect(settings.defaultTimezone).toBe('Asia/Kolkata');
   });
 
-  it('returns errors in the standard format for unknown routes', async () => {
+  it('returns errors in the standard format', async () => {
     const res = await request(app.getHttpServer())
       .get('/api/v1/does-not-exist')
       .expect(404);

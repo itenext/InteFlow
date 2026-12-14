@@ -27,3 +27,81 @@ model OrganizationSettings {
 
   @@map("organization_settings")
 }
+
+enum Role {
+  ADMIN
+  MEMBER
+}
+
+/// A person who can sign in. Version 1: 1 Admin + up to 9 Team Members active.
+/// Accounts are deactivated, never deleted, so their history stays intact.
+/// Database safeguards (see migration): at most one active ADMIN,
+/// email stored in lower case.
+model User {
+  id                 String    @id @default(uuid()) @db.Uuid
+  email              String    @unique
+  name               String
+  passwordHash       String    @map("password_hash")
+  role               Role      @default(MEMBER)
+  isActive           Boolean   @default(true) @map("is_active")
+  /// Set when the Admin issues a temporary password; the user must choose
+  /// a new password before doing anything else.
+  mustChangePassword Boolean   @default(false) @map("must_change_password")
+  timezone           String?
+  /// Private storage key of the profile image (file uploads arrive in Stage 6).
+  avatarKey          String?   @map("avatar_key")
+  joinedAt           DateTime  @default(now()) @map("joined_at") @db.Timestamptz(3)
+  lastLoginAt        DateTime? @map("last_login_at") @db.Timestamptz(3)
+  passwordChangedAt  DateTime  @default(now()) @map("password_changed_at") @db.Timestamptz(3)
+  deactivatedAt      DateTime? @map("deactivated_at") @db.Timestamptz(3)
+  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  refreshTokens RefreshToken[]
+  activityLogs  ActivityLog[]
+
+  @@index([role, isActive])
+  @@map("users")
+}
+
+/// A refresh token. Only a SHA-256 hash of the token is stored.
+/// Each use rotates the token (old one revoked, replacedById set).
+/// Reusing a revoked token revokes the whole family (theft detection).
+model RefreshToken {
+  id           String    @id @default(uuid()) @db.Uuid
+  userId       String    @map("user_id") @db.Uuid
+  tokenHash    String    @unique @map("token_hash")
+  familyId     String    @map("family_id") @db.Uuid
+  expiresAt    DateTime  @map("expires_at") @db.Timestamptz(3)
+  revokedAt    DateTime? @map("revoked_at") @db.Timestamptz(3)
+  replacedById String?   @map("replaced_by_id") @db.Uuid
+  userAgent    String?   @map("user_agent")
+  ipAddress    String?   @map("ip_address")
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([userId])
+  @@index([familyId])
+  @@map("refresh_tokens")
+}
+
+/// Audit trail. Append-only: a database trigger rejects UPDATE and DELETE.
+model ActivityLog {
+  id         String   @id @default(uuid()) @db.Uuid
+  actorId    String?  @map("actor_id") @db.Uuid
+  action     String
+  entityType String   @map("entity_type")
+  entityId   String?  @map("entity_id")
+  before     Json?
+  after      Json?
+  metadata   Json?
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  actor User? @relation(fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([entityType, entityId])
+  @@index([actorId, createdAt])
+  @@index([createdAt])
+  @@map("activity_logs")
+}

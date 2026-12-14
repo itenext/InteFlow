@@ -37,6 +37,7 @@ jobs:
       NODE_ENV: test
       DATABASE_URL: postgresql://inteflow:inteflow_ci_password@localhost:5432/inteflow?schema=public
       CORS_ORIGINS: http://localhost:3000
+      JWT_ACCESS_SECRET: ci-only-secret-that-is-long-enough-0123456789
       API_INTERNAL_URL: http://localhost:4000
       NEXT_TELEMETRY_DISABLED: '1'
 
@@ -66,7 +67,7 @@ jobs:
       - name: Apply database migrations
         run: npm run prisma:deploy -w @inteflow/backend
 
-      - name: End-to-end tests
+      - name: End-to-end tests (separate inteflow_test database)
         run: npm run test:e2e
 
       - name: Production build

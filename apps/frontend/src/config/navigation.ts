@@ -25,7 +25,7 @@ export interface NavItem {
 }
 
 /** The stage the app is currently built up to. Raise it as stages ship. */
-export const CURRENT_STAGE = 1;
+export const CURRENT_STAGE = 2;
 
 export const ADMIN_NAV: NavItem[] = [
   { label: 'Dashboard', href: '/dashboard', icon: LayoutDashboard, stage: 1 },
@@ -47,7 +47,7 @@ export const ADMIN_NAV: NavItem[] = [
     stage: 7,
   },
   { label: 'Notifications', href: '/notifications', icon: Bell, stage: 6 },
-  { label: 'Settings', href: '/settings', icon: Settings, stage: 2 },
+  { label: 'Settings', href: '/settings', icon: Settings, stage: 7 },
 ];
 
 export const MEMBER_NAV: NavItem[] = [
@@ -64,7 +64,7 @@ export const MEMBER_NAV: NavItem[] = [
   },
   { label: 'Announcements', href: '/announcements', icon: Megaphone, stage: 6 },
   { label: 'Notifications', href: '/notifications', icon: Bell, stage: 6 },
-  { label: 'My Profile', href: '/profile', icon: UserRound, stage: 5 },
+  { label: 'My Profile', href: '/profile', icon: UserRound, stage: 2 },
 ];
 
 export function navigationFor(role: Role): NavItem[] {

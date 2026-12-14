@@ -1,11 +1,15 @@
 import type { Metadata } from 'next';
 import { CircleCheck, Circle } from 'lucide-react';
 import { SystemStatusCard } from '@/components/features/system-status-card';
+import { WelcomeHeading } from '@/components/features/welcome-heading';
 import { Card, CardHeader } from '@/components/ui/card';
 import { CURRENT_STAGE } from '@/config/navigation';
 import { cn } from '@/lib/cn';
 
 export const metadata: Metadata = { title: 'Dashboard' };
+
+// Rendered after the session is restored in the browser (see the layout).
+export const instant = false;
 
 // The development roadmap (from the project plan), not business data.
 // Business statistics arrive with real database records in Stage 7.
@@ -23,14 +27,7 @@ const ROADMAP = [
 export default function DashboardPage() {
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-xl font-semibold tracking-tight text-navy-900 sm:text-2xl">
-          Welcome to InteFlow
-        </h1>
-        <p className="mt-1 text-sm text-slate-600">
-          One Team. Every Project. Complete Workflow.
-        </p>
-      </div>
+      <WelcomeHeading />
 
       <div className="grid gap-6 lg:grid-cols-5">
         <div className="lg:col-span-3">

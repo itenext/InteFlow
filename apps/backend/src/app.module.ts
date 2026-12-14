@@ -1,9 +1,20 @@
 import path from 'node:path';
 import { Module } from '@nestjs/common';
-import { ConfigModule } from '@nestjs/config';
-import { validateEnv } from './config/env.validation.js';
+import { ConfigModule, ConfigService } from '@nestjs/config';
+import { APP_GUARD } from '@nestjs/core';
+import { ThrottlerModule } from '@nestjs/throttler';
+import { AuthModule } from './auth/auth.module.js';
+import { AuditModule } from './common/audit/audit.module.js';
+import {
+  AppThrottlerGuard,
+  isLoginRoute,
+} from './common/throttling/app-throttler.guard.js';
+import { validateEnv, type Env } from './config/env.validation.js';
 import { DatabaseModule } from './database/database.module.js';
 import { HealthModule } from './health/health.module.js';
+import { UsersModule } from './users/users.module.js';
+
+const FIFTEEN_MINUTES_MS = 15 * 60 * 1000;
 
 @Module({
   imports: [
@@ -14,8 +25,26 @@ import { HealthModule } from './health/health.module.js';
       envFilePath: path.resolve(import.meta.dirname, '../../../.env'),
       validate: validateEnv,
     }),
+    ThrottlerModule.forRootAsync({
+      inject: [ConfigService],
+      useFactory: (config: ConfigService<Env, true>) => [
+        // General limit for every route.
+        { name: 'default', ttl: 60_000, limit: 300 },
+        // Strict limit for sign-in attempts only.
+        {
+          name: 'login',
+          ttl: FIFTEEN_MINUTES_MS,
+          limit: config.get('LOGIN_RATE_LIMIT', { infer: true }),
+          skipIf: (context) => !isLoginRoute(context),
+        },
+      ],
+    }),
     DatabaseModule,
+    AuditModule,
     HealthModule,
+    AuthModule,
+    UsersModule,
   ],
+  providers: [{ provide: APP_GUARD, useClass: AppThrottlerGuard }],
 })
 export class AppModule {}

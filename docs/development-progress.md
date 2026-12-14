@@ -11,6 +11,34 @@
 | 7     | Reports and analytics                          | Not started     |
 | 8     | Testing and deployment                         | Not started     |
 
+## Stage 2 — Authentication and user management (2026-12-14)
+
+### Built
+
+- Database: `users`, `refresh_tokens`, `activity_logs` with database safeguards (one active Admin, lower-case emails, consistent deactivation, append-only audit log).
+- Auth API: login (Argon2id, equal timing for unknown emails, same error for wrong email or password), refresh with rotation and reuse detection, logout, `me`, change password (signs out other sessions). Rate limit: 10 sign-in attempts per IP + email per 15 minutes.
+- Guards: global authentication (`@Public()` to opt out), `@Roles('ADMIN')`, temporary-password restriction, user re-checked on every request.
+- Users API (Admin): list with search/filter/pagination, create member with one-time temporary password, edit, deactivate, reactivate, reset credentials, usage; directory and own profile for everyone.
+- 10-active-account limit enforced with a row lock, including under simultaneous requests.
+- `npm run admin:create` bootstraps the single Admin.
+- Every important action is written to the audit log in the same transaction.
+- Frontend: real sign-in page, session restore and silent token renewal, sign-out, route protection (`proxy.ts` + `AuthGate`), forced change-password page, role-based sidebar, user menu, Team page (table on desktop, cards on mobile, add/edit/deactivate/reactivate/reset with confirmation and one-time password display), My Profile (name, timezone, change password).
+
+### Verified
+
+- 38 e2e tests against a real PostgreSQL (separate `_test` database): valid/invalid/inactive login, expired session, refresh rotation, reuse detection, logout revocation, CSRF header, rate limiting, temporary-password flow, member permissions, account limit (sequential and parallel), single Admin, deactivation ending sessions, credential reset, audit immutability.
+- 13 unit tests (password hashing, env validation, error filter) + 3 shared.
+- Browser walkthrough: Admin sign-in → Team → add member → one-time password → reload keeps session → sign out → member first sign-in → forced password change → member dashboard → Team page refused → My Profile → mobile layout. No console errors except the expected 401 when the sign-in page checks for an existing session.
+
+### Decisions made during Stage 2 (defaults from the plan)
+
+- Session lengths: access 15 minutes; refresh 7 days, 30 days with "Keep me signed in".
+- Password reset without email: the Admin issues a temporary password; the member must replace it at next sign-in.
+- Default timezone `Asia/Kolkata`; each user can choose their own.
+- Passwords: 10 to 128 characters, must differ from the current one and must not contain the email name.
+- Profile images wait for file storage (Stage 6); `avatar_key` is already in the schema.
+- Admin "Settings" stays disabled until Stage 7; "My Profile" is available to both roles (Admin via the user menu).
+
 ## Stage 1 — Foundation (2026-12-14)
 
 ### Built

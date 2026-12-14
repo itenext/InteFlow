@@ -35,7 +35,7 @@ Every request passes the same steps, configured once in `apps/backend/src/app.se
 
 1. Helmet security headers, CORS restricted to `CORS_ORIGINS`.
 2. Global prefix `/api/v1`.
-3. (Stage 2) `AuthGuard` → `RolesGuard` → resource access policy.
+3. Global guards in order: `AppThrottlerGuard` (rate limits) → `JwtAuthGuard` (valid access token, active account, password not changed since the token was issued, temporary password restriction) → `RolesGuard` (`@Roles('ADMIN')`). Routes opt out of authentication only with `@Public()`. Resource-level access policies (project membership, task assignment) arrive in Stages 3 and 4.
 4. `ValidationPipe` with `whitelist` + `forbidNonWhitelisted`: unknown fields are rejected.
 5. Controller → service (business rules, transactions, audit log).
 6. `ResponseEnvelopeInterceptor` wraps success as `{ success: true, data, meta? }`.
@@ -49,7 +49,9 @@ The e2e tests call the same `configureApp()` so they test the real configuration
 - **Actor comes from the session**, never from a user id in the request body.
 - **One place per business rule.** Task status transitions will live only in `apps/backend/src/tasks/task-state-machine.ts` (Stage 4). Shared enums live in `packages/shared`.
 - **Only an Admin review can complete a task.** Enforced by the review endpoint, the state machine and a database CHECK constraint (Stage 4).
-- **Account limit and single Admin** are enforced in a locking transaction and by a partial unique index (Stage 2).
+- **Account limit and single Admin** are enforced in a locking transaction and by a partial unique index.
+- **Sessions:** 15-minute access token in browser memory; rotating refresh token in an httpOnly SameSite=Strict cookie on the frontend's origin. The Next.js `proxy.ts` sends visitors without the cookie to `/login`; `AuthGate` restores the session in the browser and enforces the temporary-password step. The API remains the real check.
+- **Audit:** `AuditService.record()` is called inside the same transaction as the change it records.
 - **No fake data.** Dashboard numbers come from database queries; screens that are not built yet are shown as disabled "Soon" items.
 - **UTC in the database**, rendered in the user's timezone (default `Asia/Kolkata`).
 
@@ -69,7 +71,9 @@ src/<feature>/
 Frontend:
 
 ```
-src/app/(auth)/      public pages (login)
+src/proxy.ts         redirects visitors without a session cookie to /login
+src/app/(auth)/      sign-in and the forced change-password page
+src/contexts/        AuthProvider (session, login, logout, token renewal)
 src/app/(app)/       signed-in pages inside the AppShell
 src/components/ui/        generic building blocks (Card, StatusBadge)
 src/components/layout/    AppShell, sidebar, brand

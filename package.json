@@ -27,7 +27,9 @@
     "db:down": "docker compose --env-file .env -f infra/docker-compose.yml down",
     "db:migrate": "npm run prisma:migrate -w @inteflow/backend",
     "db:generate": "npm run prisma:generate -w @inteflow/backend",
-    "db:studio": "npm run prisma:studio -w @inteflow/backend"
+    "db:studio": "npm run prisma:studio -w @inteflow/backend",
+    "admin:create": "npm run admin:create -w @inteflow/backend --",
+    "admin:reset-password": "npm run admin:reset-password -w @inteflow/backend"
   },
   "devDependencies": {
     "concurrently": "^10.1.0",
@@ -36,7 +38,8 @@
   "allowScripts": {
     "prisma@7.10.1": true,
     "@prisma/engines@7.10.1": true,
-    "@scarf/scarf": false
+    "@scarf/scarf": false,
+    "esbuild": false
   },
   "packageManager": "npm@11.21.3"
 }

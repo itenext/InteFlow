@@ -4,7 +4,7 @@
 
 InteFlow is Intenext Solutions' internal project management and team collaboration platform: projects, tasks with multiple assignees, mandatory Admin approval, work logs, messaging, notifications and reports in one place.
 
-> **Status:** Stage 1 (Foundation) of 8. See [docs/development-progress.md](docs/development-progress.md).
+> **Status:** Stage 2 (Sign-in and team accounts) of 8. See [docs/development-progress.md](docs/development-progress.md).
 
 ## What's inside
 
@@ -57,7 +57,7 @@ cp .env.example .env
 Copy-Item .env.example .env
 ```
 
-The default values work for local development as they are.
+The default values work for local development as they are. For any shared or production server, replace `JWT_ACCESS_SECRET` with a long random value (the command to generate one is in the file).
 
 ### 4. Install dependencies
 
@@ -93,7 +93,23 @@ Expected output includes:
 Your database is now in sync with your schema.
 ```
 
-### 7. Start InteFlow
+### 7. Create the Admin account (once)
+
+```bash
+npm run admin:create -- --email you@yourcompany.com --name "Your Name"
+```
+
+Expected output:
+
+```
+Admin account created.
+  Email:              you@yourcompany.com
+  Temporary password: Ab3d-Ef4g-Hj5k
+```
+
+Keep this temporary password for the next steps. It is shown only once. InteFlow has exactly one Admin; running the command again is refused.
+
+### 8. Start InteFlow
 
 ```bash
 npm run dev
@@ -156,6 +172,15 @@ You have no `.env` file, or it is missing `DATABASE_URL`. Repeat step 3.
 
 **`npm error Cannot read properties of null (reading 'edgesOut')`**
 Your npm is version 10. Run `npm install -g npm@11` and try again.
+
+**Forgot the Admin password**
+On the machine that runs InteFlow, run `npm run admin:reset-password`. It prints a new temporary password and signs the Admin out everywhere.
+
+**A Team Member forgot their password**
+As Admin, open **Team**, click **Reset password** on their row and share the new temporary password with them.
+
+**`Too many requests` when signing in**
+After 10 failed attempts for the same email, sign-in pauses for 15 minutes.
 
 **Using your own PostgreSQL instead of Docker**
 Create a user and database, then put their details in `DATABASE_URL` in `.env`, for example:
