@@ -67,6 +67,15 @@ model User {
   removedProjectMembers ProjectMember[] @relation("ProjectMemberRemovedBy")
   createdMilestones     Milestone[]
 
+  createdTasks      Task[]                  @relation("TaskCreator")
+  taskAssignments   TaskAssignee[]          @relation("TaskAssigneeUser")
+  assignedTasks     TaskAssignee[]          @relation("TaskAssignedBy")
+  assignmentHistory TaskAssignmentHistory[] @relation("AssignmentHistoryUser")
+  assignmentActions TaskAssignmentHistory[] @relation("AssignmentHistoryActor")
+  taskUpdates       TaskUpdate[]
+  taskComments      TaskComment[]
+  taskReviews       TaskReview[]
+
   @@index([role, isActive])
   @@map("users")
 }
@@ -155,6 +164,8 @@ model Project {
   targetDate          DateTime?      @map("target_date") @db.Date
   createdById         String         @map("created_by_id") @db.Uuid
   archivedAt          DateTime?      @map("archived_at") @db.Timestamptz(3)
+  /// Last task number used; task refs are KEY-number (e.g. WEB-12).
+  taskSequence        Int            @default(0) @map("task_sequence")
   createdAt           DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt           DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
 
@@ -163,6 +174,7 @@ model Project {
   members    ProjectMember[]
   milestones Milestone[]
   activity   ActivityLog[]
+  tasks      Task[]
 
   @@index([status])
   @@index([ownerId])
@@ -204,7 +216,157 @@ model Milestone {
 
   project   Project @relation(fields: [projectId], references: [id], onDelete: Restrict)
   createdBy User    @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  tasks     Task[]
 
   @@index([projectId, dueDate])
   @@map("milestones")
+}
+
+enum TaskStatus {
+  TODO
+  IN_PROGRESS
+  ON_HOLD
+  IN_REVIEW
+  REVISION_REQUIRED
+  COMPLETED
+}
+
+enum TaskReviewType {
+  SUBMISSION
+  APPROVE
+  REQUEST_CHANGES
+  REOPEN
+}
+
+enum AssignmentAction {
+  ADDED
+  REMOVED
+}
+
+/// One task, shared by all its assignees (task_assignees).
+/// Status changes only through the workflow in tasks/task-state-machine.ts.
+/// Database safeguard: COMPLETED requires the approving review's id.
+model Task {
+  id                  String      @id @default(uuid()) @db.Uuid
+  projectId           String      @map("project_id") @db.Uuid
+  /// Per-project number: the ref is "<project key>-<number>".
+  number              Int
+  milestoneId         String?     @map("milestone_id") @db.Uuid
+  title               String
+  description         String?
+  status              TaskStatus  @default(TODO)
+  /// Status to return to when the task leaves On Hold.
+  statusBeforeHold    TaskStatus? @map("status_before_hold")
+  priority            Priority    @default(MEDIUM)
+  startDate           DateTime?   @map("start_date") @db.Date
+  dueDate             DateTime?   @map("due_date") @db.Date
+  estimateHours       Decimal?    @map("estimate_hours") @db.Decimal(6, 2)
+  /// Average of each assignee's latest reported progress; 100 when approved.
+  progressPct         Int         @default(0) @map("progress_pct")
+  submittedAt         DateTime?   @map("submitted_at") @db.Timestamptz(3)
+  completedAt         DateTime?   @map("completed_at") @db.Timestamptz(3)
+  completedByReviewId String?     @unique @map("completed_by_review_id") @db.Uuid
+  createdById         String      @map("created_by_id") @db.Uuid
+  createdAt           DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  project           Project                 @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  milestone         Milestone?              @relation(fields: [milestoneId], references: [id], onDelete: Restrict)
+  createdBy         User                    @relation("TaskCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  completedByReview TaskReview?             @relation("TaskCompletedBy", fields: [completedByReviewId], references: [id], onDelete: Restrict)
+  assignees         TaskAssignee[]
+  assignmentHistory TaskAssignmentHistory[]
+  updates           TaskUpdate[]
+  comments          TaskComment[]
+  reviews           TaskReview[]            @relation("TaskReviews")
+
+  @@unique([projectId, number])
+  @@index([status])
+  @@index([dueDate])
+  @@index([projectId, status])
+  @@map("tasks")
+}
+
+/// Current assignees. Changes are recorded in task_assignment_history.
+model TaskAssignee {
+  taskId       String   @map("task_id") @db.Uuid
+  userId       String   @map("user_id") @db.Uuid
+  assignedById String   @map("assigned_by_id") @db.Uuid
+  assignedAt   DateTime @default(now()) @map("assigned_at") @db.Timestamptz(3)
+
+  task       Task @relation(fields: [taskId], references: [id], onDelete: Restrict)
+  user       User @relation("TaskAssigneeUser", fields: [userId], references: [id], onDelete: Restrict)
+  assignedBy User @relation("TaskAssignedBy", fields: [assignedById], references: [id], onDelete: Restrict)
+
+  @@id([taskId, userId])
+  @@index([userId])
+  @@map("task_assignees")
+}
+
+model TaskAssignmentHistory {
+  id        String           @id @default(uuid()) @db.Uuid
+  taskId    String           @map("task_id") @db.Uuid
+  userId    String           @map("user_id") @db.Uuid
+  action    AssignmentAction
+  actorId   String           @map("actor_id") @db.Uuid
+  createdAt DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  task  Task @relation(fields: [taskId], references: [id], onDelete: Restrict)
+  user  User @relation("AssignmentHistoryUser", fields: [userId], references: [id], onDelete: Restrict)
+  actor User @relation("AssignmentHistoryActor", fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([taskId, createdAt])
+  @@map("task_assignment_history")
+}
+
+/// A progress report by one assignee. Each assignee has their own progress.
+model TaskUpdate {
+  id          String   @id @default(uuid()) @db.Uuid
+  taskId      String   @map("task_id") @db.Uuid
+  userId      String   @map("user_id") @db.Uuid
+  summary     String
+  progressPct Int      @map("progress_pct")
+  blocker     String?
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  task Task @relation(fields: [taskId], references: [id], onDelete: Restrict)
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([taskId, createdAt])
+  @@map("task_updates")
+}
+
+model TaskComment {
+  id        String    @id @default(uuid()) @db.Uuid
+  taskId    String    @map("task_id") @db.Uuid
+  authorId  String    @map("author_id") @db.Uuid
+  body      String
+  editedAt  DateTime? @map("edited_at") @db.Timestamptz(3)
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  task   Task @relation(fields: [taskId], references: [id], onDelete: Restrict)
+  author User @relation(fields: [authorId], references: [id], onDelete: Restrict)
+
+  @@index([taskId, createdAt])
+  @@map("task_comments")
+}
+
+/// Review history: submissions, approvals, change requests and reopenings.
+/// Append-only (a database trigger rejects UPDATE and DELETE).
+model TaskReview {
+  id        String         @id @default(uuid()) @db.Uuid
+  taskId    String         @map("task_id") @db.Uuid
+  type      TaskReviewType
+  actorId   String         @map("actor_id") @db.Uuid
+  /// Submission summary, review feedback or reopen reason.
+  note      String?
+  createdAt DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  task          Task  @relation("TaskReviews", fields: [taskId], references: [id], onDelete: Restrict)
+  actor         User  @relation(fields: [actorId], references: [id], onDelete: Restrict)
+  completedTask Task? @relation("TaskCompletedBy")
+
+  @@index([taskId, createdAt])
+  @@map("task_reviews")
 }

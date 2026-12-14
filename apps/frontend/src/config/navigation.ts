@@ -25,7 +25,7 @@ export interface NavItem {
 }
 
 /** The stage the app is currently built up to. Raise it as stages ship. */
-export const CURRENT_STAGE = 3;
+export const CURRENT_STAGE = 4;
 
 export const ADMIN_NAV: NavItem[] = [
   { label: 'Dashboard', href: '/dashboard', icon: LayoutDashboard, stage: 1 },

@@ -16,9 +16,11 @@ import { ProjectActivity } from './project-activity';
 import { ProjectMembers } from './project-members';
 import { ProjectMilestones } from './project-milestones';
 import { ProjectOverview } from './project-overview';
+import { TasksList } from '../tasks/tasks-list';
 
 const TABS = [
   { id: 'overview', label: 'Overview' },
+  { id: 'tasks', label: 'Tasks' },
   { id: 'members', label: 'Members' },
   { id: 'milestones', label: 'Milestones' },
   { id: 'activity', label: 'Activity' },
@@ -190,6 +192,9 @@ export function ProjectDetailView() {
 
       <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
         {tab === 'overview' && <ProjectOverview project={project} />}
+        {tab === 'tasks' && (
+          <TasksList projectId={project.id} canCreate={editable} />
+        )}
         {tab === 'members' && (
           <ProjectMembers
             project={project}

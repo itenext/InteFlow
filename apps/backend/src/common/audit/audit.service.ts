@@ -24,7 +24,18 @@ export type AuditAction =
   | 'project.member_removed'
   | 'milestone.created'
   | 'milestone.updated'
-  | 'milestone.deleted';
+  | 'milestone.deleted'
+  | 'task.created'
+  | 'task.updated'
+  | 'task.assignees_changed'
+  | 'task.started'
+  | 'task.submitted'
+  | 'task.approved'
+  | 'task.changes_requested'
+  | 'task.reopened'
+  | 'task.held'
+  | 'task.resumed'
+  | 'task.comment_deleted';
 
 export interface AuditEntry {
   actorId: string | null;

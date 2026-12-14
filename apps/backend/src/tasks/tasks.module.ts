@@ -1,0 +1,23 @@
+import { Module } from '@nestjs/common';
+import { ProjectsModule } from '../projects/projects.module.js';
+import { CalendarService } from './calendar.service.js';
+import { OrgClockService } from './org-clock.service.js';
+import { TaskAccessService } from './task-access.service.js';
+import { TaskDiscussionService } from './task-discussion.service.js';
+import { TaskWorkflowService } from './task-workflow.service.js';
+import { CalendarController, TasksController } from './tasks.controller.js';
+import { TasksService } from './tasks.service.js';
+
+@Module({
+  imports: [ProjectsModule],
+  controllers: [TasksController, CalendarController],
+  providers: [
+    TaskAccessService,
+    TasksService,
+    TaskWorkflowService,
+    TaskDiscussionService,
+    CalendarService,
+    OrgClockService,
+  ],
+})
+export class TasksModule {}
