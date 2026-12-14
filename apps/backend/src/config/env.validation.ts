@@ -59,6 +59,23 @@ export const envSchema = z
 
     /** Login attempts allowed per IP + email in 15 minutes. */
     LOGIN_RATE_LIMIT: z.coerce.number().int().min(1).default(10),
+
+    /**
+     * File storage. "local" keeps files in a folder on this server (development);
+     * "s3" uses any S3-compatible private bucket (chosen with hosting, Stage 8).
+     */
+    STORAGE_DRIVER: z.enum(['local', 's3']).default('local'),
+    /** Folder for the local driver, relative to the repository root. */
+    STORAGE_LOCAL_DIR: z.string().default('.storage'),
+    S3_ENDPOINT: z.string().optional(),
+    S3_REGION: z.string().default('auto'),
+    S3_BUCKET: z.string().optional(),
+    S3_ACCESS_KEY_ID: z.string().optional(),
+    S3_SECRET_ACCESS_KEY: z.string().optional(),
+    S3_FORCE_PATH_STYLE: z
+      .enum(['true', 'false'])
+      .default('false')
+      .transform((value) => value === 'true'),
   })
   .superRefine((env, ctx) => {
     if (
@@ -70,6 +87,21 @@ export const envSchema = z
         path: ['JWT_ACCESS_SECRET'],
         message: 'Set a real random secret in production',
       });
+    }
+    if (env.STORAGE_DRIVER === 's3') {
+      for (const key of [
+        'S3_BUCKET',
+        'S3_ACCESS_KEY_ID',
+        'S3_SECRET_ACCESS_KEY',
+      ] as const) {
+        if (!env[key]) {
+          ctx.addIssue({
+            code: 'custom',
+            path: [key],
+            message: `${key} is required when STORAGE_DRIVER=s3`,
+          });
+        }
+      }
     }
   })
   .transform((env) => ({

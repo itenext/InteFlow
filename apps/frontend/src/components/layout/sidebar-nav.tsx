@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { CURRENT_STAGE, type NavItem } from '@/config/navigation';
+import { useUnreadCounts } from '@/contexts/realtime-context';
 import { cn } from '@/lib/cn';
 
 interface SidebarNavProps {
@@ -12,6 +13,7 @@ interface SidebarNavProps {
 
 export function SidebarNav({ items, onNavigate }: SidebarNavProps) {
   const pathname = usePathname();
+  const { counts } = useUnreadCounts();
 
   return (
     <nav aria-label="Main" className="flex flex-col gap-1">
@@ -53,7 +55,13 @@ export function SidebarNav({ items, onNavigate }: SidebarNavProps) {
             )}
           >
             <Icon className="size-4 shrink-0" aria-hidden="true" />
-            <span className="truncate">{item.label}</span>
+            <span className="flex-1 truncate">{item.label}</span>
+            {item.badge && counts[item.badge] > 0 && (
+              <span className="rounded-full bg-red-600 px-1.5 text-[11px] font-semibold leading-5 text-white">
+                {counts[item.badge] > 99 ? '99+' : counts[item.badge]}
+                <span className="sr-only"> unread</span>
+              </span>
+            )}
           </Link>
         );
       })}

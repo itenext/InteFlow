@@ -7,11 +7,10 @@ import {
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import type { Request } from 'express';
-import { PrismaService } from '../../database/prisma.service.js';
 import type { AuthUser } from '../auth-user.js';
 import { ALLOW_PASSWORD_CHANGE_PENDING_KEY } from '../decorators/allow-password-change-pending.decorator.js';
 import { IS_PUBLIC_KEY } from '../decorators/public.decorator.js';
-import { TokenService } from '../token.service.js';
+import { SessionUserService } from '../session-user.service.js';
 
 /**
  * Global guard: every route needs a valid access token unless it is @Public().
@@ -22,8 +21,7 @@ import { TokenService } from '../token.service.js';
 export class JwtAuthGuard implements CanActivate {
   constructor(
     private readonly reflector: Reflector,
-    private readonly tokens: TokenService,
-    private readonly prisma: PrismaService,
+    private readonly sessions: SessionUserService,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -40,32 +38,11 @@ export class JwtAuthGuard implements CanActivate {
       throw new UnauthorizedException('Please sign in to continue.');
     }
 
-    const payload = await this.tokens.verifyAccessToken(token);
-    if (!payload) {
+    const session = await this.sessions.fromAccessToken(token);
+    if (!session) {
       throw new UnauthorizedException('Your session has expired.');
     }
-
-    const user = await this.prisma.user.findUnique({
-      where: { id: payload.sub },
-      select: {
-        id: true,
-        email: true,
-        name: true,
-        role: true,
-        isActive: true,
-        mustChangePassword: true,
-        passwordChangedAt: true,
-      },
-    });
-    // Tokens issued before the last password change are no longer valid.
-    const issuedAtMs = payload.iat * 1000;
-    if (
-      !user ||
-      !user.isActive ||
-      issuedAtMs < Math.floor(user.passwordChangedAt.getTime() / 1000) * 1000
-    ) {
-      throw new UnauthorizedException('Your session has expired.');
-    }
+    const { user } = session;
 
     if (
       user.mustChangePassword &&
@@ -79,13 +56,7 @@ export class JwtAuthGuard implements CanActivate {
       );
     }
 
-    request.user = {
-      id: user.id,
-      email: user.email,
-      name: user.name,
-      role: user.role,
-      mustChangePassword: user.mustChangePassword,
-    };
+    request.user = user;
     return true;
   }
 }

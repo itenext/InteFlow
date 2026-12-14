@@ -1,8 +1,12 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { TriangleAlert } from 'lucide-react';
-import type { TaskDetail, TaskUpdateView } from '@inteflow/shared';
+import { useEffect, useRef, useState } from 'react';
+import { Paperclip, TriangleAlert } from 'lucide-react';
+import {
+  ALLOWED_FILE_ACCEPT,
+  type TaskDetail,
+  type TaskUpdateView,
+} from '@inteflow/shared';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Field, Input } from '@/components/ui/field';
@@ -10,6 +14,11 @@ import { useAuth } from '@/contexts/auth-context';
 import { formatDateTime, initials } from '@/lib/format';
 import { errorMessage } from '@/services/api-client';
 import * as tasksApi from '@/services/tasks.api';
+import {
+  AttachmentChip,
+  DraftFileList,
+  useDraftUploads,
+} from '../collaboration/attachments';
 import { ProgressBar } from './task-badges';
 
 const textareaClass =
@@ -33,6 +42,8 @@ export function TaskUpdates({
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const canPost = task.allowedActions.includes('postUpdate');
+  const drafts = useDraftUploads('TASK_UPDATE');
+  const fileInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     let active = true;
@@ -55,10 +66,12 @@ export function TaskUpdates({
           summary,
           progressPct: Number(progress),
           blocker: blocker.trim() || null,
+          attachmentIds: drafts.ready,
         }),
       );
       setSummary('');
       setBlocker('');
+      drafts.clear();
       onPosted();
     } catch (err) {
       setFormError(errorMessage(err));
@@ -117,8 +130,34 @@ export function TaskUpdates({
               )}
             </Field>
           </div>
-          <div className="flex justify-end">
-            <Button type="submit" size="sm" loading={saving}>
+          <DraftFileList files={drafts.files} onRemove={drafts.remove} />
+          <div className="flex items-center justify-between gap-3">
+            <input
+              ref={fileInput}
+              type="file"
+              multiple
+              accept={ALLOWED_FILE_ACCEPT}
+              className="sr-only"
+              aria-label="Attach files to this update"
+              onChange={(e) => {
+                void drafts.add(e.target.files);
+                e.target.value = '';
+              }}
+            />
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => fileInput.current?.click()}
+            >
+              <Paperclip className="size-4" aria-hidden="true" />
+              Attach files
+            </Button>
+            <Button
+              type="submit"
+              size="sm"
+              loading={saving}
+              disabled={drafts.busy}
+            >
               Post update
             </Button>
           </div>
@@ -167,6 +206,13 @@ export function TaskUpdates({
                   />
                   <span>Blocker: {u.blocker}</span>
                 </p>
+              )}
+              {u.attachments.length > 0 && (
+                <div className="mt-2 grid max-w-xl gap-1.5">
+                  {u.attachments.map((a) => (
+                    <AttachmentChip key={a.id} file={a} compact />
+                  ))}
+                </div>
               )}
             </div>
           </li>

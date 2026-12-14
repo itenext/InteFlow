@@ -10,6 +10,13 @@ import type {
   UserRef,
 } from '@inteflow/shared';
 import { PrismaService } from '../database/prisma.service.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
+import {
+  attachmentInclude,
+  linkUploadedFiles,
+  liveAttachment,
+  toAttachmentView,
+} from '../collaboration/attachment.mapper.js';
 import { AuditService } from '../common/audit/audit.service.js';
 import type { AuthUser } from '../auth/auth-user.js';
 import { userRefSelect } from '../projects/project.mapper.js';
@@ -25,16 +32,26 @@ export class TaskDiscussionService {
     private readonly prisma: PrismaService,
     private readonly tasks: TasksService,
     private readonly audit: AuditService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   async listUpdates(
     actor: AuthUser,
     taskId: string,
   ): Promise<TaskUpdateView[]> {
-    await this.tasks.requireVisible(actor, taskId);
+    const task = await this.tasks.requireVisible(actor, taskId);
+    const editable =
+      task.project.archivedAt === null && task.status !== 'COMPLETED';
     const rows = await this.prisma.taskUpdate.findMany({
       where: { taskId },
-      include: { user: userRefSelect },
+      include: {
+        user: userRefSelect,
+        attachments: {
+          where: liveAttachment,
+          include: attachmentInclude,
+          orderBy: { createdAt: 'asc' },
+        },
+      },
       orderBy: { createdAt: 'desc' },
     });
     return rows.map((r) => ({
@@ -44,6 +61,9 @@ export class TaskDiscussionService {
       progressPct: r.progressPct,
       blocker: r.blocker,
       createdAt: r.createdAt.toISOString(),
+      attachments: r.attachments.map((a) =>
+        toAttachmentView(a, actor, editable),
+      ),
     }));
   }
 
@@ -54,7 +74,7 @@ export class TaskDiscussionService {
   ): Promise<TaskUpdateView[]> {
     await this.tasks.requireAction(actor, taskId, 'postUpdate');
     await this.prisma.$transaction(async (tx) => {
-      await tx.taskUpdate.create({
+      const update = await tx.taskUpdate.create({
         data: {
           taskId,
           userId: actor.id,
@@ -63,6 +83,13 @@ export class TaskDiscussionService {
           blocker: dto.blocker ?? null,
         },
       });
+      await linkUploadedFiles(
+        tx,
+        actor,
+        dto.attachmentIds,
+        'TASK_UPDATE',
+        update.id,
+      );
       const { overall } = await computeProgress(tx, taskId);
       if (overall !== null) {
         await tx.task.update({
@@ -106,9 +133,24 @@ export class TaskDiscussionService {
     taskId: string,
     dto: CommentDto,
   ): Promise<TaskCommentView[]> {
-    await this.tasks.requireAction(actor, taskId, 'comment');
+    const task = await this.tasks.requireAction(actor, taskId, 'comment');
     await this.prisma.taskComment.create({
       data: { taskId, authorId: actor.id, body: dto.body },
+    });
+    const admins = await this.prisma.user.findMany({
+      where: { role: 'ADMIN', isActive: true },
+      select: { id: true },
+    });
+    await this.notifications.notify({
+      userIds: [
+        ...task.assignees.map((a) => a.userId),
+        ...admins.map((a) => a.id),
+      ],
+      type: 'TASK_COMMENTED',
+      entityType: 'TASK',
+      entityId: taskId,
+      title: `${actor.name} commented on ${taskRef(task)}: ${task.title}`,
+      actorId: actor.id,
     });
     return this.listComments(actor, taskId);
   }

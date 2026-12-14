@@ -25,14 +25,18 @@
     "admin:reset-password": "npm run prisma:generate && tsx src/cli/reset-admin-password.ts"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1189.0",
+    "@aws-sdk/s3-request-presigner": "^3.1189.0",
     "@inteflow/shared": "*",
     "@nestjs/common": "^12.6.3",
     "@nestjs/config": "^12.1.1",
     "@nestjs/core": "^12.6.3",
     "@nestjs/jwt": "^12.0.5",
     "@nestjs/platform-express": "^12.6.3",
+    "@nestjs/platform-socket.io": "^12.6.3",
     "@nestjs/swagger": "^12.1.3",
     "@nestjs/throttler": "^6.8.0",
+    "@nestjs/websockets": "^12.6.3",
     "@node-rs/argon2": "^2.2.2",
     "@prisma/adapter-pg": "7.10.1",
     "@prisma/client": "7.10.1",
@@ -43,6 +47,7 @@
     "helmet": "^9.0.0",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2",
+    "socket.io": "^4.8.4",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -59,6 +64,7 @@
     "oxlint-tsgolint": "^7.0.2001",
     "pg": "^8.23.1",
     "prisma": "7.10.1",
+    "socket.io-client": "^4.8.4",
     "source-map-support": "^0.5.21",
     "supertest": "^7.0.0",
     "tsx": "^4.23.16",

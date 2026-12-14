@@ -7,6 +7,7 @@ import { Archive, ArchiveRestore, ArrowLeft, Pencil } from 'lucide-react';
 import type { ProjectDetail } from '@inteflow/shared';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import { Dialog } from '@/components/ui/dialog';
 import { cn } from '@/lib/cn';
 import { ApiRequestError, errorMessage } from '@/services/api-client';
@@ -17,12 +18,14 @@ import { ProjectMembers } from './project-members';
 import { ProjectMilestones } from './project-milestones';
 import { ProjectOverview } from './project-overview';
 import { TasksList } from '../tasks/tasks-list';
+import { FilesPanel } from '../collaboration/attachments';
 
 const TABS = [
   { id: 'overview', label: 'Overview' },
   { id: 'tasks', label: 'Tasks' },
   { id: 'members', label: 'Members' },
   { id: 'milestones', label: 'Milestones' },
+  { id: 'files', label: 'Files' },
   { id: 'activity', label: 'Activity' },
 ] as const;
 type Tab = (typeof TABS)[number]['id'];
@@ -208,6 +211,16 @@ export function ProjectDetailView() {
             editable={editable}
             onChanged={refresh}
           />
+        )}
+        {tab === 'files' && (
+          <Card className="p-5">
+            <FilesPanel
+              ownerType="PROJECT"
+              ownerId={project.id}
+              canUpload={!archived}
+              emptyText="No project files yet."
+            />
+          </Card>
         )}
         {tab === 'activity' && (
           <ProjectActivity projectId={project.id} version={version} />

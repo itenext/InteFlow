@@ -16,8 +16,8 @@ Browser ──HTTPS──▶ Next.js frontend (port 3000)
 
 - The frontend only displays data and calls the API. It never talks to the database and never decides business rules.
 - The browser always calls `/api/v1/...` on the frontend's own origin. Next.js forwards it to the backend (`API_INTERNAL_URL`). This keeps auth cookies first-party (Stage 2) and avoids CORS in normal use.
-- Realtime (Socket.IO, Stage 6) connects to the backend directly, authenticated with the access token.
-- File storage (Stage 6) will be S3-compatible and private, with short-lived signed URLs.
+- Realtime (Socket.IO, Stage 6) connects to the backend directly (`NEXT_PUBLIC_REALTIME_URL`, path `/realtime`), authenticated with the access token. The server only pushes events, and only after the data is saved; every change still goes through the REST API. Each socket joins its own `user:<id>` room, and the server decides who receives each event, so a person removed from a project stops receiving its messages at once. A connection is closed when its access token expires, and the browser reconnects with a fresh one and reloads what it missed.
+- File storage (Stage 6) is private and S3-compatible (`apps/backend/src/storage`). The browser asks the API for a 5-minute upload link, sends the file straight to storage, then confirms it; downloads check access to the file's task, project, message or announcement every time and return a 5-minute link. In development the `local` driver keeps files in `.storage/` and serves its own signed links; production will use the `s3` driver with a bucket chosen together with hosting (Stage 8).
 
 ## Stack (versions pinned in package.json)
 

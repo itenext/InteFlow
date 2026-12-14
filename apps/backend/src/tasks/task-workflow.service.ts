@@ -2,6 +2,7 @@ import { BadRequestException, Injectable } from '@nestjs/common';
 import type { TaskDetail, TaskStatus } from '@inteflow/shared';
 import type { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../database/prisma.service.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
 import {
   AuditService,
   type AuditAction,
@@ -35,6 +36,7 @@ export class TaskWorkflowService {
     private readonly access: TaskAccessService,
     private readonly tasks: TasksService,
     private readonly audit: AuditService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   start(actor: AuthUser, id: string) {
@@ -160,7 +162,65 @@ export class TaskWorkflowService {
         tx,
       );
     });
+    await this.notify(actor, action, visible, note);
     return this.tasks.findOne(actor, id);
+  }
+
+  /** Tells the right people after the change is saved. */
+  private async notify(
+    actor: AuthUser,
+    action: TransitionAction,
+    task: {
+      id: string;
+      title: string;
+      assignees: { userId: string }[];
+    } & Parameters<typeof taskRef>[0],
+    note: string | null,
+  ): Promise<void> {
+    const ref = `${taskRef(task)}: ${task.title}`;
+    const assignees = task.assignees.map((a) => a.userId);
+    const base = {
+      entityType: 'TASK' as const,
+      entityId: task.id,
+      actorId: actor.id,
+    };
+    switch (action) {
+      case 'submit': {
+        const admins = await this.prisma.user.findMany({
+          where: { role: 'ADMIN', isActive: true },
+          select: { id: true },
+        });
+        return this.notifications.notify({
+          ...base,
+          userIds: admins.map((a) => a.id),
+          type: 'TASK_SUBMITTED',
+          title: `${actor.name} submitted ${ref} for review`,
+        });
+      }
+      case 'approve':
+        return this.notifications.notify({
+          ...base,
+          userIds: assignees,
+          type: 'TASK_APPROVED',
+          title: `${actor.name} approved ${ref}`,
+        });
+      case 'requestChanges':
+        return this.notifications.notify({
+          ...base,
+          userIds: assignees,
+          type: 'TASK_CHANGES_REQUESTED',
+          title: `${actor.name} requested changes on ${ref}${note ? ` — "${note.slice(0, 120)}"` : ''}`,
+        });
+      case 'reopen':
+        return this.notifications.notify({
+          ...base,
+          userIds: assignees,
+          type: 'TASK_REOPENED',
+          title: `${actor.name} reopened ${ref}`,
+        });
+      default:
+        return;
+    }
   }
 }
 

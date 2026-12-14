@@ -1,0 +1,83 @@
+'use client';
+
+import {
+  Bell,
+  CircleCheck,
+  FolderKanban,
+  HardDrive,
+  ListChecks,
+  Megaphone,
+  MessageSquareText,
+  RotateCcw,
+  Send,
+  TriangleAlert,
+} from 'lucide-react';
+import type { NotificationType, NotificationView } from '@inteflow/shared';
+import { cn } from '@/lib/cn';
+import { formatDateTime } from '@/lib/format';
+
+const ICONS: Record<NotificationType, typeof Bell> = {
+  TASK_ASSIGNED: ListChecks,
+  TASK_SUBMITTED: Send,
+  TASK_APPROVED: CircleCheck,
+  TASK_CHANGES_REQUESTED: TriangleAlert,
+  TASK_REOPENED: RotateCcw,
+  TASK_COMMENTED: MessageSquareText,
+  PROJECT_MEMBER_ADDED: FolderKanban,
+  ANNOUNCEMENT_PUBLISHED: Megaphone,
+  STORAGE_ALERT: HardDrive,
+};
+
+/** One notification row (used in the bell and on the Notifications page). */
+export function NotificationItem({
+  notification,
+  timezone,
+  onOpen,
+}: {
+  notification: NotificationView;
+  timezone?: string | null;
+  onOpen: (notification: NotificationView) => void;
+}) {
+  const Icon = ICONS[notification.type] ?? Bell;
+  const unread = notification.readAt === null;
+  return (
+    <button
+      type="button"
+      onClick={() => onOpen(notification)}
+      className={cn(
+        'flex w-full items-start gap-3 px-4 py-3 text-left hover:bg-surface',
+        unread && 'bg-royal-50/60',
+      )}
+    >
+      <span
+        className={cn(
+          'mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full',
+          unread
+            ? 'bg-royal-100 text-royal-700'
+            : 'bg-slate-100 text-slate-500',
+        )}
+        aria-hidden="true"
+      >
+        <Icon className="size-4" />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span
+          className={cn(
+            'block text-sm',
+            unread ? 'font-medium text-navy-900' : 'text-slate-700',
+          )}
+        >
+          {notification.title}
+        </span>
+        <span className="mt-0.5 block text-xs text-slate-500">
+          {formatDateTime(notification.createdAt, timezone)}
+        </span>
+      </span>
+      {unread && (
+        <span className="mt-2 size-2 shrink-0 rounded-full bg-royal-600">
+          <span className="sr-only">Unread</span>
+        </span>
+      )}
+    </button>
+  );
+}

@@ -18,6 +18,7 @@ import { isUniqueViolation } from '../common/prisma-errors.js';
 import type { AuthUser } from '../auth/auth-user.js';
 import { PasswordService } from '../auth/password.service.js';
 import { TokenService } from '../auth/token.service.js';
+import { RealtimeGateway } from '../realtime/realtime.gateway.js';
 import { AccountLimitService } from './account-limit.service.js';
 import type { CreateUserDto } from './dto/create-user.dto.js';
 import type { ListUsersQuery } from './dto/list-users.query.js';
@@ -35,6 +36,7 @@ export class UsersService {
     private readonly tokens: TokenService,
     private readonly audit: AuditService,
     private readonly limits: AccountLimitService,
+    private readonly realtime: RealtimeGateway,
   ) {}
 
   async list(query: ListUsersQuery): Promise<ApiSuccess<PublicUser[]>> {
@@ -223,6 +225,7 @@ export class UsersService {
       );
       return saved;
     });
+    this.realtime.disconnectUser(id);
     return toPublicUser(updated);
   }
 

@@ -8,6 +8,7 @@ import helmet from 'helmet';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter.js';
 import { ResponseEnvelopeInterceptor } from './common/interceptors/response-envelope.interceptor.js';
 import type { Env } from './config/env.validation.js';
+import { AppIoAdapter } from './realtime/app-io.adapter.js';
 
 /**
  * Global HTTP setup, shared by main.ts and the e2e tests so that
@@ -38,6 +39,9 @@ export function configureApp(app: INestApplication): void {
   );
   app.useGlobalFilters(new AllExceptionsFilter());
   app.useGlobalInterceptors(new ResponseEnvelopeInterceptor());
+  app.useWebSocketAdapter(
+    new AppIoAdapter(app, config.get('CORS_ORIGINS', { infer: true })),
+  );
   app.enableShutdownHooks();
 }
 

@@ -8,6 +8,7 @@ import { AuthService } from './auth.service.js';
 import { JwtAuthGuard } from './guards/jwt-auth.guard.js';
 import { RolesGuard } from './guards/roles.guard.js';
 import { PasswordService } from './password.service.js';
+import { SessionUserService } from './session-user.service.js';
 import { TokenService } from './token.service.js';
 
 @Module({
@@ -30,10 +31,11 @@ import { TokenService } from './token.service.js';
     AuthService,
     PasswordService,
     TokenService,
+    SessionUserService,
     // Order matters: authenticate first, then check roles.
     { provide: APP_GUARD, useClass: JwtAuthGuard },
     { provide: APP_GUARD, useClass: RolesGuard },
   ],
-  exports: [PasswordService, TokenService],
+  exports: [PasswordService, TokenService, SessionUserService],
 })
 export class AuthModule {}

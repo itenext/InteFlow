@@ -48,6 +48,13 @@ Production applies migrations with `npm run prisma:deploy -w @inteflow/backend` 
 | `task_comments`           | 4     | Comments, with `edited_at` and soft `deleted_at`.                                                                                                                                                                                                                |
 | `task_reviews`            | 4     | Append-only review history: SUBMISSION, APPROVE, REQUEST_CHANGES, REOPEN, with the note.                                                                                                                                                                         |
 | `work_logs`               | 5     | Daily work entries: user, `work_date`, project, optional task, summary, completed, next steps, blockers, `minutes_spent`.                                                                                                                                        |
+| `conversations`           | 6     | DIRECT (two people, `direct_key` = both ids sorted, unique) or PROJECT (one per project, `project_id` unique). `last_message_at` orders the list.                                                                                                                |
+| `conversation_members`    | 6     | Who is in a direct conversation, and `last_read_at` for unread counts (for project conversations a row is created on first read; access follows project membership).                                                                                             |
+| `messages`                | 6     | Body (max 4000), sender, soft delete with `deleted_by_id`.                                                                                                                                                                                                       |
+| `announcements`           | 6     | Admin announcements: DRAFT, PUBLISHED, ARCHIVED, `published_at`, optional `expires_at`.                                                                                                                                                                          |
+| `announcement_recipients` | 6     | One row per Team Member at publishing, with `read_at`.                                                                                                                                                                                                           |
+| `notifications`           | 6     | In-app notifications: type, entity (task, project, announcement, storage), title, actor, `read_at`. Kept 180 days.                                                                                                                                               |
+| `attachments`             | 6     | Files: `owner_type` and one owner column (task, project, message, announcement, task update), random `storage_key`, original name, type, size, uploader, `uploaded_at` (confirmed), soft delete, `purged_at` (removed from storage 30 days after deletion).      |
 
 ### Database safeguards
 
@@ -68,12 +75,10 @@ Production applies migrations with `npm run prisma:deploy -w @inteflow/backend` 
 | On Hold remembers where to return             | CHECK `(status = 'ON_HOLD') = (status_before_hold IS NOT NULL)`                                                                                          |
 | Progress, dates and estimates are sane        | CHECKs: progress 0–100 (tasks and updates), due date not before start date, estimate > 0, task number > 0                                                |
 | Work log time is sane                         | CHECK `minutes_spent` between 1 and 1440; the 24-hour daily total is checked in a transaction holding an advisory lock per user and day                  |
+| Conversation shape                            | CHECK: DIRECT has `direct_key` and no project; PROJECT has `project_id` and no `direct_key`; both unique                                                 |
+| Messages and files are sane                   | CHECKs: message body at most 4000 characters; file size 1 byte to 25 MB; a file has at most one owner, matching `owner_type`                             |
+| Deletions record who did them                 | CHECK `(deleted_at IS NULL) = (deleted_by_id IS NULL)` on `messages` and `attachments`                                                                   |
+| Drafts are never "published"                  | CHECK `(status = 'DRAFT') = (published_at IS NULL)` on `announcements`                                                                                   |
 | Unique task refs                              | Unique index on `tasks(project_id, number)`                                                                                                              |
 
-### Planned
-
-| Table                                                                                                             | Stage |
-| ----------------------------------------------------------------------------------------------------------------- | ----- |
-| attachments, announcements, announcement_recipients, conversations, conversation_members, messages, notifications | 6     |
-
-The planned columns and constraints are listed in the planning document's "Database outline" section.
+All tables from the planning document's "Database outline" now exist. Every project got its project conversation when the Stage 6 migration ran.

@@ -1,6 +1,9 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import {
+  ArrayMaxSize,
+  IsArray,
+  IsUUID,
   IsIn,
   IsInt,
   IsOptional,
@@ -83,6 +86,17 @@ export class CreateTaskUpdateDto {
   @IsString()
   @MaxLength(2000)
   blocker?: string | null;
+
+  @ApiProperty({
+    required: false,
+    type: [String],
+    description: 'Files uploaded with ownerType TASK_UPDATE',
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(10)
+  @IsUUID('all', { each: true })
+  attachmentIds?: string[];
 }
 
 export class CommentDto {

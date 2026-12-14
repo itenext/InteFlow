@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import type { ProjectMemberView } from '@inteflow/shared';
 import { PrismaService } from '../database/prisma.service.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
 import { AuditService } from '../common/audit/audit.service.js';
 import type { AuthUser } from '../auth/auth-user.js';
 import { ProjectAccessService } from './project-access.service.js';
@@ -16,6 +17,7 @@ export class ProjectMembersService {
     private readonly prisma: PrismaService,
     private readonly access: ProjectAccessService,
     private readonly audit: AuditService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   /** Current members, owner first. Emails are shown to the Admin only. */
@@ -56,7 +58,8 @@ export class ProjectMembersService {
     projectId: string,
     userIds: string[],
   ): Promise<ProjectMemberView[]> {
-    await this.access.getEditable(projectId);
+    const project = await this.access.getEditable(projectId);
+    const added: string[] = [];
     await this.prisma.$transaction(async (tx) => {
       const users = await requireActiveUsers(tx, userIds);
       const current = await tx.projectMember.findMany({
@@ -73,6 +76,7 @@ export class ProjectMembersService {
         await tx.projectMember.create({
           data: { projectId, userId: user.id, addedById: actor.id },
         });
+        added.push(user.id);
         await this.audit.record(
           {
             actorId: actor.id,
@@ -85,6 +89,14 @@ export class ProjectMembersService {
           tx,
         );
       }
+    });
+    await this.notifications.notify({
+      userIds: added,
+      type: 'PROJECT_MEMBER_ADDED',
+      entityType: 'PROJECT',
+      entityId: projectId,
+      title: `${actor.name} added you to the project ${project.name}`,
+      actorId: actor.id,
     });
     return this.list(actor, projectId);
   }

@@ -1,3 +1,4 @@
+import type { AttachmentView } from './collaboration.js';
 import { TaskStatus } from './enums.js';
 import type { MilestoneStatus, Priority } from './enums.js';
 import type { UserRef } from './projects.js';
@@ -104,6 +105,7 @@ export interface TaskUpdateView {
   progressPct: number;
   blocker: string | null;
   createdAt: string;
+  attachments: AttachmentView[];
 }
 
 export interface TaskCommentView {
