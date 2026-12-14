@@ -19,5 +19,6 @@ import { TasksService } from './tasks.service.js';
     CalendarService,
     OrgClockService,
   ],
+  exports: [OrgClockService, TaskAccessService],
 })
 export class TasksModule {}

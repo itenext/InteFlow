@@ -47,6 +47,7 @@ Production applies migrations with `npm run prisma:deploy -w @inteflow/backend` 
 | `task_updates`            | 4     | Progress reports per assignee: summary, percentage, blocker.                                                                                                                                                                                                     |
 | `task_comments`           | 4     | Comments, with `edited_at` and soft `deleted_at`.                                                                                                                                                                                                                |
 | `task_reviews`            | 4     | Append-only review history: SUBMISSION, APPROVE, REQUEST_CHANGES, REOPEN, with the note.                                                                                                                                                                         |
+| `work_logs`               | 5     | Daily work entries: user, `work_date`, project, optional task, summary, completed, next steps, blockers, `minutes_spent`.                                                                                                                                        |
 
 ### Database safeguards
 
@@ -66,13 +67,13 @@ Production applies migrations with `npm run prisma:deploy -w @inteflow/backend` 
 | Review history cannot change                  | Triggers reject UPDATE, DELETE and TRUNCATE on `task_reviews`                                                                                            |
 | On Hold remembers where to return             | CHECK `(status = 'ON_HOLD') = (status_before_hold IS NOT NULL)`                                                                                          |
 | Progress, dates and estimates are sane        | CHECKs: progress 0–100 (tasks and updates), due date not before start date, estimate > 0, task number > 0                                                |
+| Work log time is sane                         | CHECK `minutes_spent` between 1 and 1440; the 24-hour daily total is checked in a transaction holding an advisory lock per user and day                  |
 | Unique task refs                              | Unique index on `tasks(project_id, number)`                                                                                                              |
 
 ### Planned
 
 | Table                                                                                                             | Stage |
 | ----------------------------------------------------------------------------------------------------------------- | ----- |
-| work_logs                                                                                                         | 5     |
 | attachments, announcements, announcement_recipients, conversations, conversation_members, messages, notifications | 6     |
 
 The planned columns and constraints are listed in the planning document's "Database outline" section.

@@ -14,6 +14,7 @@ import { DatabaseModule } from './database/database.module.js';
 import { HealthModule } from './health/health.module.js';
 import { ProjectsModule } from './projects/projects.module.js';
 import { TasksModule } from './tasks/tasks.module.js';
+import { WorkspaceModule } from './workspace/workspace.module.js';
 import { UsersModule } from './users/users.module.js';
 
 const FIFTEEN_MINUTES_MS = 15 * 60 * 1000;
@@ -48,6 +49,7 @@ const FIFTEEN_MINUTES_MS = 15 * 60 * 1000;
     UsersModule,
     ProjectsModule,
     TasksModule,
+    WorkspaceModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: AppThrottlerGuard }],
 })

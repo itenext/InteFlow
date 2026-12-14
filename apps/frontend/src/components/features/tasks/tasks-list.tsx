@@ -43,10 +43,13 @@ export function TasksList({
   projectId,
   canCreate = false,
   initialStatus = 'open',
+  mine = false,
 }: {
   projectId?: string;
   canCreate?: boolean;
   initialStatus?: StatusFilter;
+  /** Only tasks assigned to the signed-in user (My Tasks). */
+  mine?: boolean;
 }) {
   const { user } = useAuth();
   const router = useRouter();
@@ -57,7 +60,7 @@ export function TasksList({
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState<StatusFilter>(initialStatus);
   const [priority, setPriority] = useState<Priority | ''>('');
-  const [assigneeId, setAssigneeId] = useState('');
+  const [assigneeId, setAssigneeId] = useState(mine ? 'me' : '');
   const [overdue, setOverdue] = useState(false);
   const [sort, setSort] = useState<tasksApi.TaskSort>('due');
   const [page, setPage] = useState(1);
@@ -154,21 +157,23 @@ export function TasksList({
               </option>
             ))}
           </Select>
-          <Select
-            aria-label="Assignee"
-            className="lg:w-44"
-            value={assigneeId}
-            onChange={(e) => filter(setAssigneeId)(e.target.value)}
-          >
-            <option value="">Everyone</option>
-            {!isAdmin && <option value="me">Assigned to me</option>}
-            {isAdmin &&
-              people.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-          </Select>
+          {!mine && (
+            <Select
+              aria-label="Assignee"
+              className="lg:w-44"
+              value={assigneeId}
+              onChange={(e) => filter(setAssigneeId)(e.target.value)}
+            >
+              <option value="">Everyone</option>
+              {!isAdmin && <option value="me">Assigned to me</option>}
+              {isAdmin &&
+                people.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                  </option>
+                ))}
+            </Select>
+          )}
           <Select
             aria-label="Sort by"
             className="lg:w-40"
