@@ -23,8 +23,11 @@ export function formatDateTime(
 }
 
 /** All IANA timezones the browser knows, for timezone pickers. */
-export function timezones(): string[] {
-  return Intl.supportedValuesOf('timeZone');
+export function timezones(current?: string | null): string[] {
+  const list = Intl.supportedValuesOf('timeZone');
+  // Some browsers list an old alias (e.g. Asia/Calcutta for Asia/Kolkata):
+  // always offer the saved value so the picker shows it.
+  return current && !list.includes(current) ? [current, ...list] : list;
 }
 
 export function initials(name: string): string {

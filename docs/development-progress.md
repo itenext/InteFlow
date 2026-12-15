@@ -7,9 +7,37 @@
 | 3     | Project management                             | Done (merged)   |
 | 4     | Task management and approval workflow          | Done (merged)   |
 | 5     | Team Member workspace                          | Done (merged)   |
-| 6     | Collaboration (messages, notifications, files) | Done, in review |
-| 7     | Reports and analytics                          | Not started     |
+| 6     | Collaboration (messages, notifications, files) | Done (merged)   |
+| 7     | Reports and analytics                          | Done, in review |
 | 8     | Testing and deployment                         | Not started     |
+
+## Stage 7 — Reports, analytics and settings (2026-12-15)
+
+### Built
+
+- Shared tasks show **each person's own progress** (your choice): the averaged overall percentage is gone (column dropped), lists show progress per person, and the task page shows it in the Assignees card.
+- Reports API (`/reports/*`): dashboard overview, project progress, task report (all, overdue, pending review, completed, with filters), team workload, weekly completion trend, work-log report, My Activity and my pending/completed tasks. Every report downloads as CSV, protected against spreadsheet formula injection.
+- Reports & Analytics page (Admin): summary tiles, task status and priority charts, team workload (stacked by status), completion trend (line chart with hover), project progress table, filterable task report, work-log export. Every chart has a Table view; charts use a colour-blind-checked palette with legends.
+- Admin dashboard: waiting for review, upcoming deadlines, task status, workload, trend, recent activity and announcements. Team Member dashboard: due soon, announcements, recent notifications.
+- My Activity (Team Members, new in the sidebar): activity history by day, pending work and completed work, with CSV downloads (activity, work logs, tasks).
+- Kanban board on Tasks, My Tasks and project task lists (List / Board toggle). The board is read-only grouping; tasks move only through their workflow buttons, so the approval rules always apply.
+- Notifications added: due tomorrow / due today, overdue (also to the Admin), progress update posted (Admin), new message (one per conversation until read). Notification choices in My Profile; anyone can turn types off except storage alerts.
+- Settings page (Admin): organisation name and default timezone (the 10-account limit is shown, not editable) and the audit history with filters and CSV.
+- Fixed: timezone pickers showed the wrong value in browsers that list `Asia/Calcutta` instead of `Asia/Kolkata`.
+
+### Verified
+
+- 92 e2e tests (9 new): a shared task counted once in totals but listed for each person in workload; overview numbers, trend and project progress; task report views and CSV (headers, escaping, formula neutralised); members limited to their own work logs and activity even when passing another `userId`; Admin can view a member's history; deadline reminders sent once; notification preferences (members cannot mute Admin-only types); one unread message notification per conversation; settings Admin-only, invalid timezone and attempts to change the account limit refused, change recorded in the audit history; audit summaries contain no secrets.
+- 34 backend unit tests (6 new: CSV escaping and formula neutralising, timezone day boundaries including daylight saving) + 5 shared.
+- Browser check (Admin and Team Member, desktop and phone): dashboards, Reports & Analytics with chart hover and a CSV download, Settings with the audit history, Kanban board, My Activity, notification choices. No console errors except the expected 401 from the sign-in page's session check.
+
+### Decisions made during Stage 7
+
+- Shared task progress: each person's own progress only (decided by you). Project progress is approved tasks out of all tasks.
+- Workload counts open tasks per person; it is labelled "counts only, not a performance score".
+- "Due soon" reminders go the day before and the day a task is due; "overdue" goes once, the day after the due date. Checked hourly.
+- File types and limits stay fixed in code; editable limits and profile pictures were not added (not in the approved scope for this stage).
+- Charts are drawn in-app (no chart library added).
 
 ## Stage 6 — Collaboration: messages, announcements, notifications, files (2026-12-14)
 
@@ -36,7 +64,7 @@
 - Any two active people can message each other directly; direct messages are private to the two of them (the Admin cannot read them).
 - Messages can be deleted but not edited; deleted messages show as "Message deleted".
 - Announcements go to all Team Members and are published immediately (no scheduled publishing); they can have an expiry time.
-- New messages raise the unread badge but do not create notifications, so the bell stays for task, project and announcement events.
+- New messages raise the unread badge but do not create notifications, so the bell stays for task, project and announcement events. (Changed in Stage 7: one notification per conversation until read.)
 - File types and limits are fixed in code (shared package) for now; making them editable belongs with Settings in Stage 7.
 - Profile pictures are not part of this stage; they can come with Settings in Stage 7.
 

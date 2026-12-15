@@ -8,6 +8,8 @@ import type {
   DirectoryUser,
   DownloadTicket,
   MessageView,
+  NotificationPreferences,
+  NotificationType,
   NotificationView,
   StorageUsage,
   UnreadCounts,
@@ -41,6 +43,19 @@ export function markNotificationRead(id: string): Promise<NotificationView> {
 
 export function markAllNotificationsRead(): Promise<{ updated: number }> {
   return apiRequest('/notifications/read-all', { method: 'POST' });
+}
+
+export function getNotificationPreferences(): Promise<NotificationPreferences> {
+  return apiRequest('/notifications/preferences');
+}
+
+export function setNotificationPreferences(
+  muted: NotificationType[],
+): Promise<NotificationPreferences> {
+  return apiRequest('/notifications/preferences', {
+    method: 'PUT',
+    body: json({ muted }),
+  });
 }
 
 // ---- Messages --------------------------------------------------------------
