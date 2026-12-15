@@ -176,8 +176,92 @@ export const NOTIFICATION_TYPES = [
   'PROJECT_MEMBER_ADDED',
   'ANNOUNCEMENT_PUBLISHED',
   'STORAGE_ALERT',
+  'TASK_DUE_SOON',
+  'TASK_OVERDUE',
+  'TASK_UPDATE_POSTED',
+  'MESSAGE_RECEIVED',
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
+
+/**
+ * Notification types a person can turn off in My Profile, with the words
+ * shown there. Storage alerts always reach the Admin.
+ */
+export const NOTIFICATION_PREFERENCES: {
+  type: Exclude<NotificationType, 'STORAGE_ALERT'>;
+  label: string;
+  description: string;
+  adminOnly?: boolean;
+}[] = [
+  {
+    type: 'TASK_ASSIGNED',
+    label: 'Assigned to a task',
+    description: 'When you are added to a task.',
+  },
+  {
+    type: 'TASK_DUE_SOON',
+    label: 'Due date approaching',
+    description: 'The day before and the day a task of yours is due.',
+  },
+  {
+    type: 'TASK_OVERDUE',
+    label: 'Task overdue',
+    description: 'When a task of yours passes its due date.',
+  },
+  {
+    type: 'TASK_APPROVED',
+    label: 'Task approved',
+    description: 'When the Admin approves your work.',
+  },
+  {
+    type: 'TASK_CHANGES_REQUESTED',
+    label: 'Changes requested',
+    description: 'When the Admin asks for changes on your work.',
+  },
+  {
+    type: 'TASK_REOPENED',
+    label: 'Task reopened',
+    description: 'When a completed task of yours is reopened.',
+  },
+  {
+    type: 'TASK_COMMENTED',
+    label: 'Task comments',
+    description: 'New comments on tasks you are part of.',
+  },
+  {
+    type: 'TASK_SUBMITTED',
+    label: 'Task submitted for review',
+    description: 'When someone submits a task for your review.',
+    adminOnly: true,
+  },
+  {
+    type: 'TASK_UPDATE_POSTED',
+    label: 'Progress updates',
+    description: 'When someone posts a progress update on a task.',
+    adminOnly: true,
+  },
+  {
+    type: 'PROJECT_MEMBER_ADDED',
+    label: 'Added to a project',
+    description: 'When you are added to a project.',
+  },
+  {
+    type: 'MESSAGE_RECEIVED',
+    label: 'New messages',
+    description:
+      'One notification per conversation until you read it. Unread counts on Communication still show.',
+  },
+  {
+    type: 'ANNOUNCEMENT_PUBLISHED',
+    label: 'Announcements',
+    description: 'When a new announcement is published to you.',
+  },
+];
+
+export interface NotificationPreferences {
+  /** Types this person has turned off. */
+  muted: NotificationType[];
+}
 
 /** Notifications are kept this long. */
 export const NOTIFICATION_RETENTION_DAYS = 180;
@@ -185,7 +269,7 @@ export const NOTIFICATION_RETENTION_DAYS = 180;
 export interface NotificationView {
   id: string;
   type: NotificationType;
-  entityType: 'TASK' | 'PROJECT' | 'ANNOUNCEMENT' | 'STORAGE';
+  entityType: 'TASK' | 'PROJECT' | 'ANNOUNCEMENT' | 'CONVERSATION' | 'STORAGE';
   entityId: string | null;
   title: string;
   actor: UserRef | null;
@@ -203,6 +287,8 @@ export function notificationHref(
       return n.entityId ? `/tasks/${n.entityId}` : '/notifications';
     case 'PROJECT':
       return n.entityId ? `/projects/${n.entityId}` : '/notifications';
+    case 'CONVERSATION':
+      return n.entityId ? `/communication?c=${n.entityId}` : '/communication';
     case 'ANNOUNCEMENT':
       return role === 'ADMIN'
         ? '/communication?tab=announcements'

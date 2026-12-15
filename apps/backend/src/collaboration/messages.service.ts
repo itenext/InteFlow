@@ -11,6 +11,7 @@ import { AuditService } from '../common/audit/audit.service.js';
 import { isUniqueViolation } from '../common/prisma-errors.js';
 import type { AuthUser } from '../auth/auth-user.js';
 import { userRefSelect } from '../projects/project.mapper.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
 import { RealtimeGateway } from '../realtime/realtime.gateway.js';
 import {
   attachmentInclude,
@@ -42,6 +43,7 @@ export class MessagesService {
     private readonly access: ConversationAccessService,
     private readonly realtime: RealtimeGateway,
     private readonly audit: AuditService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   async listConversations(actor: AuthUser): Promise<ConversationView[]> {
@@ -222,7 +224,8 @@ export class MessagesService {
       where: { id },
       include: messageInclude,
     });
-    for (const person of await this.access.participants(conversation)) {
+    const people = await this.access.participants(conversation);
+    for (const person of people) {
       // Each person gets their own view (what they may delete differs).
       this.realtime.emitToUsers(
         [person.id],
@@ -230,6 +233,16 @@ export class MessagesService {
         this.toMessageView(person, row, true),
       );
     }
+    await this.notifications.markConversationRead(actor.id, conversationId);
+    await this.notifications.notifyConversation({
+      conversationId,
+      userIds: people.map((p) => p.id),
+      actorId: actor.id,
+      title:
+        conversation.type === 'PROJECT'
+          ? `New messages in ${conversation.project?.name ?? 'a project'}, latest from ${actor.name}`
+          : `${actor.name} sent you a message`,
+    });
     return this.toMessageView(actor, row, true);
   }
 
@@ -241,6 +254,7 @@ export class MessagesService {
       create: { conversationId, userId: actor.id, lastReadAt: now },
       update: { lastReadAt: now },
     });
+    await this.notifications.markConversationRead(actor.id, conversationId);
     this.realtime.emitToUsers([actor.id], 'conversation:read', {
       conversationId,
     });

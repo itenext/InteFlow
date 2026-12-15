@@ -6,3 +6,5 @@ export * from './users.js';
 export * from './projects.js';
 export * from './worklogs.js';
 export * from './collaboration.js';
+export * from './reports.js';
+export * from './settings.js';

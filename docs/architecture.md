@@ -56,6 +56,9 @@ The e2e tests call the same `configureApp()` so they test the real configuration
 - **Audit:** `AuditService.record()` is called inside the same transaction as the change it records.
 - **No fake data.** Dashboard numbers come from database queries; screens that are not built yet are shown as disabled "Soon" items.
 - **UTC in the database**, rendered in the user's timezone (default `Asia/Kolkata`).
+- **Organisation days:** "today", overdue checks, reminders and report periods use the organisation's default timezone (`OrgClockService`; `startOfDay()` converts a day to the instant it begins there).
+- **Reports** live in `apps/backend/src/reports/`: one service that counts each task once (per-person rows say they count shared tasks for each person), and CSV through `reports/csv.ts`, which escapes cells and neutralises spreadsheet formulas. The response envelope passes file downloads (`StreamableFile`) through unchanged.
+- **Notification preferences** are applied in one place: `NotificationsService` skips people who turned a type off.
 
 ## Folder layout
 

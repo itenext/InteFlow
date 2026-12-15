@@ -3,16 +3,23 @@ import {
   Get,
   HttpCode,
   HttpStatus,
+  Body,
   Param,
   ParseUUIDPipe,
   Post,
+  Put,
   Query,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
-import type { ApiSuccess, NotificationView } from '@inteflow/shared';
+import type {
+  ApiSuccess,
+  NotificationPreferences,
+  NotificationView,
+} from '@inteflow/shared';
 import type { AuthUser } from '../auth/auth-user.js';
 import { CurrentUser } from '../auth/decorators/current-user.decorator.js';
 import { ListNotificationsQuery } from './dto/list-notifications.query.js';
+import { NotificationPreferencesDto } from './dto/preferences.dto.js';
 import { NotificationsService } from './notifications.service.js';
 
 @ApiTags('Notifications')
@@ -28,6 +35,27 @@ export class NotificationsController {
     @Query() query: ListNotificationsQuery,
   ): Promise<ApiSuccess<NotificationView[]>> {
     return this.notifications.list(actor, query);
+  }
+
+  @Get('preferences')
+  @ApiOperation({ summary: 'The notification types you have turned off' })
+  preferences(
+    @CurrentUser() actor: AuthUser,
+  ): Promise<NotificationPreferences> {
+    return this.notifications.preferences(actor.id);
+  }
+
+  @Put('preferences')
+  @ApiOperation({
+    summary: 'Choose which notification types to turn off',
+    description:
+      'Storage alerts cannot be turned off. Review notifications can only be turned off by the Admin.',
+  })
+  setPreferences(
+    @CurrentUser() actor: AuthUser,
+    @Body() dto: NotificationPreferencesDto,
+  ): Promise<NotificationPreferences> {
+    return this.notifications.setPreferences(actor, dto.muted);
   }
 
   @Post(':id/read')

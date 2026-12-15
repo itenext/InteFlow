@@ -258,13 +258,6 @@ export function TaskDetailView() {
                 </div>
               ))}
             </dl>
-            <div className="border-t border-border px-5 py-4">
-              <div className="flex justify-between text-xs text-slate-500">
-                <span>Overall progress</span>
-                <span>{task.progressPct}%</span>
-              </div>
-              <ProgressBar value={task.progressPct} className="mt-1" />
-            </div>
           </Card>
 
           <AssigneesCard task={task} onChanged={changed} />

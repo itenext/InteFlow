@@ -1,4 +1,8 @@
-import { TASK_STATUS_LABELS, type TaskStatus } from '@inteflow/shared';
+import {
+  TASK_STATUS_LABELS,
+  type TaskAssigneeRef,
+  type TaskStatus,
+} from '@inteflow/shared';
 import { cn } from '@/lib/cn';
 
 const pill =
@@ -58,5 +62,40 @@ export function ProgressBar({
         style={{ width: `${value}%` }}
       />
     </div>
+  );
+}
+
+/**
+ * Each assignee's own progress. A shared task has no single overall
+ * percentage, so every person is shown on their own line.
+ */
+export function AssigneeProgressList({
+  assignees,
+  className,
+}: {
+  assignees: TaskAssigneeRef[];
+  className?: string;
+}) {
+  if (assignees.length === 0) {
+    return <span className="text-xs text-slate-400">No assignees</span>;
+  }
+  return (
+    <ul className={cn('space-y-1', className)}>
+      {assignees.map((a) => (
+        <li key={a.id} className="flex items-center gap-2 text-xs">
+          <span className="w-16 truncate text-slate-600" title={a.name}>
+            {a.name.split(' ')[0]}
+          </span>
+          <ProgressBar
+            value={a.progressPct ?? 0}
+            label={`${a.name}'s progress`}
+            className="flex-1"
+          />
+          <span className="w-12 text-right text-slate-500">
+            {a.progressPct === null ? 'No update' : `${a.progressPct}%`}
+          </span>
+        </li>
+      ))}
+    </ul>
   );
 }

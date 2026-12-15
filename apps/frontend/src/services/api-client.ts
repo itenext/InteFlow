@@ -167,3 +167,51 @@ export function errorMessage(error: unknown): string {
   }
   return 'Something went wrong. Please try again.';
 }
+
+/**
+ * Downloads a file (e.g. a CSV report) with the signed-in user's access
+ * token and saves it under the name the server gives.
+ */
+export async function downloadFile(path: string): Promise<void> {
+  const fetchOnce = () =>
+    fetch(`/api/v1${path}`, {
+      credentials: 'same-origin',
+      cache: 'no-store',
+      headers: {
+        [CLIENT_HEADER]: CLIENT_HEADER_VALUE,
+        ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+      },
+    });
+  let response: Response;
+  try {
+    response = await fetchOnce();
+    if (response.status === 401 && (await refreshSession())) {
+      response = await fetchOnce();
+    }
+  } catch {
+    throw new ApiRequestError(
+      'Cannot reach the InteFlow server. Check your connection.',
+      0,
+      'NETWORK_ERROR',
+    );
+  }
+  if (!response.ok) {
+    const body = (await response.json().catch(() => null)) as ApiError | null;
+    throw new ApiRequestError(
+      body?.error?.message ?? `Download failed (${response.status})`,
+      response.status,
+      body?.error?.code ?? 'UNKNOWN',
+      body?.error?.details,
+    );
+  }
+  const disposition = response.headers.get('content-disposition') ?? '';
+  const name = /filename="([^"]+)"/.exec(disposition)?.[1] ?? 'download.csv';
+  const url = URL.createObjectURL(await response.blob());
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = name;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}

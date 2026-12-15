@@ -1,13 +1,17 @@
 'use client';
 
 import {
+  AlarmClock,
   Bell,
+  CalendarX,
   CircleCheck,
   FolderKanban,
   HardDrive,
   ListChecks,
   Megaphone,
   MessageSquareText,
+  MessagesSquare,
+  NotebookPen,
   RotateCcw,
   Send,
   TriangleAlert,
@@ -26,6 +30,10 @@ const ICONS: Record<NotificationType, typeof Bell> = {
   PROJECT_MEMBER_ADDED: FolderKanban,
   ANNOUNCEMENT_PUBLISHED: Megaphone,
   STORAGE_ALERT: HardDrive,
+  TASK_DUE_SOON: AlarmClock,
+  TASK_OVERDUE: CalendarX,
+  TASK_UPDATE_POSTED: NotebookPen,
+  MESSAGE_RECEIVED: MessagesSquare,
 };
 
 /** One notification row (used in the bell and on the Notifications page). */

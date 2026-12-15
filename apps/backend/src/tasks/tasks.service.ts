@@ -31,7 +31,7 @@ import {
 } from './task.mapper.js';
 import {
   assertTaskDates,
-  computeProgress,
+  loadAssigneeProgress,
   requireAssignableUsers,
   requireMilestoneInProject,
 } from './task-rules.js';
@@ -100,9 +100,13 @@ export class TasksService {
       }),
       this.prisma.task.count({ where }),
     ]);
+    const progress = await loadAssigneeProgress(
+      this.prisma,
+      tasks.map((t) => t.id),
+    );
     return {
       success: true,
-      data: tasks.map((t) => toTaskSummary(t, today)),
+      data: tasks.map((t) => toTaskSummary(t, today, progress.get(t.id))),
       meta: { page, pageSize, total, totalPages: Math.ceil(total / pageSize) },
     };
   }
@@ -280,10 +284,6 @@ export class TasksService {
           })),
         ],
       });
-      const { overall } = await computeProgress(tx, id);
-      if (overall !== null) {
-        await tx.task.update({ where: { id }, data: { progressPct: overall } });
-      }
       const removedNames = task.assignees
         .filter((a) => removed.includes(a.userId))
         .map((a) => a.user.name);
@@ -394,12 +394,12 @@ export class TasksService {
   async detail(actor: AuthUser, task: TaskWithDetail): Promise<TaskDetail> {
     const [today, progress] = await Promise.all([
       this.clock.today(),
-      computeProgress(this.prisma, task.id),
+      loadAssigneeProgress(this.prisma, [task.id]),
     ]);
     return toTaskDetail(
       task,
       today,
-      progress.byUser,
+      progress.get(task.id),
       this.actionsFor(actor, task),
     );
   }

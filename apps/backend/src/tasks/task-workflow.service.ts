@@ -132,7 +132,6 @@ export class TaskWorkflowService {
         if (action === 'approve') {
           data.completedAt = now;
           data.completedByReviewId = review.id;
-          data.progressPct = 100;
         }
       }
       if (action === 'submit') data.submittedAt = now;

@@ -93,8 +93,8 @@ export function MemberForm({
         <Field label="Timezone">
           {(id) => (
             <Select id={id} value={values.timezone} onChange={set('timezone')}>
-              <option value="">Default (Asia/Kolkata)</option>
-              {timezones().map((tz) => (
+              <option value="">Organisation default</option>
+              {timezones(values.timezone).map((tz) => (
                 <option key={tz} value={tz}>
                   {tz}
                 </option>

@@ -38,24 +38,26 @@ enum Role {
 /// Database safeguards (see migration): at most one active ADMIN,
 /// email stored in lower case.
 model User {
-  id                 String    @id @default(uuid()) @db.Uuid
-  email              String    @unique
+  id                 String             @id @default(uuid()) @db.Uuid
+  email              String             @unique
   name               String
-  passwordHash       String    @map("password_hash")
-  role               Role      @default(MEMBER)
-  isActive           Boolean   @default(true) @map("is_active")
+  passwordHash       String             @map("password_hash")
+  role               Role               @default(MEMBER)
+  isActive           Boolean            @default(true) @map("is_active")
   /// Set when the Admin issues a temporary password; the user must choose
   /// a new password before doing anything else.
-  mustChangePassword Boolean   @default(false) @map("must_change_password")
+  mustChangePassword Boolean            @default(false) @map("must_change_password")
   timezone           String?
   /// Private storage key of the profile image (file uploads arrive in Stage 6).
-  avatarKey          String?   @map("avatar_key")
-  joinedAt           DateTime  @default(now()) @map("joined_at") @db.Timestamptz(3)
-  lastLoginAt        DateTime? @map("last_login_at") @db.Timestamptz(3)
-  passwordChangedAt  DateTime  @default(now()) @map("password_changed_at") @db.Timestamptz(3)
-  deactivatedAt      DateTime? @map("deactivated_at") @db.Timestamptz(3)
-  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt          DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  avatarKey          String?            @map("avatar_key")
+  /// Notification types this person has turned off (My Profile).
+  mutedNotifications NotificationType[] @default([]) @map("muted_notifications")
+  joinedAt           DateTime           @default(now()) @map("joined_at") @db.Timestamptz(3)
+  lastLoginAt        DateTime?          @map("last_login_at") @db.Timestamptz(3)
+  passwordChangedAt  DateTime           @default(now()) @map("password_changed_at") @db.Timestamptz(3)
+  deactivatedAt      DateTime?          @map("deactivated_at") @db.Timestamptz(3)
+  createdAt          DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   refreshTokens RefreshToken[]
   activityLogs  ActivityLog[]
@@ -276,8 +278,6 @@ model Task {
   startDate           DateTime?   @map("start_date") @db.Date
   dueDate             DateTime?   @map("due_date") @db.Date
   estimateHours       Decimal?    @map("estimate_hours") @db.Decimal(6, 2)
-  /// Average of each assignee's latest reported progress; 100 when approved.
-  progressPct         Int         @default(0) @map("progress_pct")
   submittedAt         DateTime?   @map("submitted_at") @db.Timestamptz(3)
   completedAt         DateTime?   @map("completed_at") @db.Timestamptz(3)
   completedByReviewId String?     @unique @map("completed_by_review_id") @db.Uuid
@@ -529,6 +529,10 @@ enum NotificationType {
   PROJECT_MEMBER_ADDED
   ANNOUNCEMENT_PUBLISHED
   STORAGE_ALERT
+  TASK_DUE_SOON
+  TASK_OVERDUE
+  TASK_UPDATE_POSTED
+  MESSAGE_RECEIVED
 }
 
 /// In-app notifications. Kept for 180 days.

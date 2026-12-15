@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Plus, Search } from 'lucide-react';
+import { Columns3, List, Plus, Search } from 'lucide-react';
 import {
   PRIORITY_LABELS,
   TASK_STATUS_LABELS,
@@ -22,7 +22,12 @@ import { formatDay } from '@/lib/format';
 import { apiRequest, errorMessage } from '@/services/api-client';
 import * as tasksApi from '@/services/tasks.api';
 import { PriorityBadge } from '../projects/project-badges';
-import { OverdueBadge, ProgressBar, TaskStatusBadge } from './task-badges';
+import { TaskBoard } from './task-board';
+import {
+  AssigneeProgressList,
+  OverdueBadge,
+  TaskStatusBadge,
+} from './task-badges';
 
 const STATUSES: TaskStatus[] = [
   'TODO',
@@ -64,7 +69,9 @@ export function TasksList({
   const [overdue, setOverdue] = useState(false);
   const [sort, setSort] = useState<tasksApi.TaskSort>('due');
   const [page, setPage] = useState(1);
+  const [view, setView] = useState<'list' | 'board'>('list');
   const [loading, setLoading] = useState(true);
+  const board = view === 'board';
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -86,8 +93,9 @@ export function TasksList({
         assigneeId: assigneeId || undefined,
         overdue: overdue ? 'true' : '',
         sort,
-        page,
-        pageSize: 20,
+        // The board shows everything that matches on one screen.
+        page: board ? 1 : page,
+        pageSize: board ? 100 : 20,
       });
       setTasks(result.data);
       setMeta(result.meta ?? null);
@@ -96,7 +104,17 @@ export function TasksList({
     } finally {
       setLoading(false);
     }
-  }, [search, projectId, status, priority, assigneeId, overdue, sort, page]);
+  }, [
+    search,
+    projectId,
+    status,
+    priority,
+    assigneeId,
+    overdue,
+    sort,
+    page,
+    board,
+  ]);
 
   useEffect(() => {
     const timer = setTimeout(() => void load(), search ? 250 : 0);
@@ -197,6 +215,33 @@ export function TasksList({
           />
           Overdue only
         </label>
+        <div
+          role="group"
+          aria-label="View"
+          className="flex rounded-lg border border-border bg-white p-0.5 text-sm"
+        >
+          {(
+            [
+              ['list', 'List', List],
+              ['board', 'Board', Columns3],
+            ] as const
+          ).map(([id, label, Icon]) => (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={view === id}
+              onClick={() => setView(id)}
+              className={
+                view === id
+                  ? 'inline-flex items-center gap-1.5 rounded-md bg-royal-50 px-2.5 py-1 font-medium text-royal-700'
+                  : 'inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-slate-600 hover:bg-surface'
+              }
+            >
+              <Icon className="size-4" aria-hidden="true" />
+              {label}
+            </button>
+          ))}
+        </div>
         {canCreate && (
           <Link
             href={`/tasks/new${projectId ? `?projectId=${projectId}` : ''}`}
@@ -210,7 +255,24 @@ export function TasksList({
 
       {error && <Alert tone="error">{error}</Alert>}
 
-      <Card className="overflow-hidden">
+      {board && (
+        <>
+          <p className="text-xs text-slate-500">
+            The board groups tasks by status. To move a task, open it and use
+            its workflow buttons (start, submit for review, review).
+            {meta &&
+              meta.total > tasks.length &&
+              ` Showing the first ${tasks.length} of ${meta.total}; narrow the filters to see the rest.`}
+          </p>
+          <TaskBoard
+            tasks={tasks}
+            showProject={!projectId}
+            includeCompleted={status !== 'open'}
+          />
+        </>
+      )}
+
+      <Card className={board ? 'hidden' : 'overflow-hidden'}>
         <div className="hidden overflow-x-auto lg:block">
           <table className="w-full text-left text-sm">
             <thead className="border-b border-border bg-surface text-xs uppercase tracking-wide text-slate-500">
@@ -222,7 +284,9 @@ export function TasksList({
                 <th className="px-4 py-3 font-medium">Status</th>
                 <th className="px-4 py-3 font-medium">Assignees</th>
                 <th className="px-4 py-3 font-medium">Due</th>
-                <th className="w-32 px-4 py-3 font-medium">Progress</th>
+                <th className="w-56 px-4 py-3 font-medium">
+                  Progress by person
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
@@ -284,15 +348,7 @@ export function TasksList({
                     )}
                   </td>
                   <td className="px-4 py-3">
-                    <div className="flex items-center gap-2">
-                      <ProgressBar
-                        value={task.progressPct}
-                        className="flex-1"
-                      />
-                      <span className="w-9 text-right text-xs text-slate-500">
-                        {task.progressPct}%
-                      </span>
-                    </div>
+                    <AssigneeProgressList assignees={task.assignees} />
                   </td>
                 </tr>
               ))}
@@ -320,7 +376,7 @@ export function TasksList({
                   {!projectId && `${task.project.name} · `}
                   {task.assignees.map((a) => a.name).join(', ') || 'Unassigned'}
                 </p>
-                <div className="flex items-center gap-3 text-xs">
+                <div className="text-xs">
                   <span
                     className={
                       task.isOverdue
@@ -331,9 +387,8 @@ export function TasksList({
                     Due {formatDay(task.dueDate)}
                     {task.isOverdue && ' · Overdue'}
                   </span>
-                  <ProgressBar value={task.progressPct} className="flex-1" />
-                  <span className="text-slate-500">{task.progressPct}%</span>
                 </div>
+                <AssigneeProgressList assignees={task.assignees} />
               </Link>
             </li>
           ))}

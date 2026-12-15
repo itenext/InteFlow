@@ -31,7 +31,10 @@ export function NotificationBell() {
   }, []);
 
   useRealtimeEvent('notification:new', (n) => {
-    setItems((list) => (list ? [n, ...list].slice(0, 8) : list));
+    // A message notification is refreshed in place: keep one row per id.
+    setItems((list) =>
+      list ? [n, ...list.filter((x) => x.id !== n.id)].slice(0, 8) : list,
+    );
   });
 
   useEffect(() => {

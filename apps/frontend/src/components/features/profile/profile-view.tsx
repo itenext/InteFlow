@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { ROLE_LABELS } from '@inteflow/shared';
 import { ChangePasswordForm } from '@/components/features/change-password-form';
+import { NotificationPreferencesCard } from './notification-preferences';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader } from '@/components/ui/card';
@@ -49,7 +50,7 @@ export function ProfileView() {
           My profile
         </h1>
         <p className="mt-1 text-sm text-slate-600">
-          Your account details and password.
+          Your account details, password and notifications.
         </p>
       </div>
 
@@ -87,8 +88,8 @@ export function ProfileView() {
                   value={timezone}
                   onChange={(e) => setTimezone(e.target.value)}
                 >
-                  <option value="">Organisation default (Asia/Kolkata)</option>
-                  {timezones().map((tz) => (
+                  <option value="">Organisation default</option>
+                  {timezones(timezone).map((tz) => (
                     <option key={tz} value={tz}>
                       {tz}
                     </option>
@@ -132,6 +133,8 @@ export function ProfileView() {
           </div>
         </Card>
       </div>
+
+      <NotificationPreferencesCard />
     </div>
   );
 }

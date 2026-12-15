@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { CircleCheck, Circle } from 'lucide-react';
 import { SystemStatusCard } from '@/components/features/system-status-card';
 import { DashboardStats } from '@/components/features/workspace/dashboard-stats';
+import { RoleOverview } from '@/components/features/reports/role-overview';
 import { WelcomeHeading } from '@/components/features/welcome-heading';
 import { Card, CardHeader } from '@/components/ui/card';
 import { CURRENT_STAGE } from '@/config/navigation';
@@ -13,8 +14,8 @@ export const metadata: Metadata = { title: 'Dashboard' };
 export const instant = false;
 
 // The development roadmap (from the project plan), not business data.
-// Live numbers come from GET /dashboard (DashboardStats); charts and
-// reports arrive in Stage 7.
+// Live numbers come from GET /dashboard (DashboardStats) and, for the
+// Admin, GET /reports/overview.
 const ROADMAP = [
   { stage: 1, name: 'Foundation', detail: 'Apps, database, API, app shell' },
   { stage: 2, name: 'Sign-in and team accounts', detail: 'Admin + 9 members' },
@@ -32,6 +33,8 @@ export default function DashboardPage() {
       <WelcomeHeading />
 
       <DashboardStats />
+
+      <RoleOverview />
 
       <div className="grid gap-6 lg:grid-cols-5">
         <div className="lg:col-span-3">

@@ -48,7 +48,11 @@ export async function resetDatabase(prisma: PrismaService): Promise<void> {
   }
   await prisma.organizationSettings.update({
     where: { id: 1 },
-    data: { maxActiveUsers: 10 },
+    data: {
+      maxActiveUsers: 10,
+      organizationName: 'Intenext Solutions',
+      defaultTimezone: 'Asia/Kolkata',
+    },
   });
 }
 
