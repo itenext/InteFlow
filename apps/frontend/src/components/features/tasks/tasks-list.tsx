@@ -133,7 +133,7 @@ export function TasksList({
       <div className="flex flex-wrap items-center gap-3">
         <div className="relative min-w-64 flex-1 basis-full xl:basis-auto">
           <Search
-            className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400"
+            className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-fg-subtle"
             aria-hidden="true"
           />
           <Input
@@ -206,7 +206,7 @@ export function TasksList({
             <option value="created">Newest</option>
           </Select>
         </div>
-        <label className="flex items-center gap-2 whitespace-nowrap text-sm text-slate-700">
+        <label className="flex items-center gap-2 whitespace-nowrap text-sm text-fg-muted">
           <input
             type="checkbox"
             className="size-4 accent-royal-600"
@@ -218,7 +218,7 @@ export function TasksList({
         <div
           role="group"
           aria-label="View"
-          className="flex rounded-lg border border-border bg-white p-0.5 text-sm"
+          className="flex rounded-lg border border-border bg-panel p-0.5 text-sm"
         >
           {(
             [
@@ -234,7 +234,7 @@ export function TasksList({
               className={
                 view === id
                   ? 'inline-flex items-center gap-1.5 rounded-md bg-royal-50 px-2.5 py-1 font-medium text-royal-700'
-                  : 'inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-slate-600 hover:bg-surface'
+                  : 'inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-fg-muted hover:bg-hover'
               }
             >
               <Icon className="size-4" aria-hidden="true" />
@@ -245,7 +245,7 @@ export function TasksList({
         {canCreate && (
           <Link
             href={`/tasks/new${projectId ? `?projectId=${projectId}` : ''}`}
-            className="ml-auto inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-royal-600 px-4 py-2 text-sm font-medium text-white hover:bg-royal-700"
+            className="ml-auto inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md bg-primary h-9 px-3.5 text-sm font-medium text-white hover:bg-primary-hover"
           >
             <Plus className="size-4" aria-hidden="true" />
             New task
@@ -257,7 +257,7 @@ export function TasksList({
 
       {board && (
         <>
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-fg-subtle">
             The board groups tasks by status. To move a task, open it and use
             its workflow buttons (start, submit for review, review).
             {meta &&
@@ -275,7 +275,7 @@ export function TasksList({
       <Card className={board ? 'hidden' : 'overflow-hidden'}>
         <div className="hidden overflow-x-auto lg:block">
           <table className="w-full text-left text-sm">
-            <thead className="border-b border-border bg-surface text-xs uppercase tracking-wide text-slate-500">
+            <thead className="border-b border-border bg-surface text-xs uppercase tracking-wide text-fg-subtle">
               <tr>
                 <th className="px-4 py-3 font-medium">Task</th>
                 {!projectId && (
@@ -293,7 +293,7 @@ export function TasksList({
               {tasks.map((task) => (
                 <tr
                   key={task.id}
-                  className="cursor-pointer hover:bg-surface"
+                  className="cursor-pointer hover:bg-hover"
                   onClick={() => router.push(`/tasks/${task.id}`)}
                 >
                   <td className="min-w-56 px-4 py-3">
@@ -305,13 +305,13 @@ export function TasksList({
                       <span className="whitespace-nowrap font-mono text-xs text-royal-700">
                         {task.ref}
                       </span>
-                      <span className="block font-medium text-navy-900">
+                      <span className="block font-medium text-fg">
                         {task.title}
                       </span>
                     </Link>
                   </td>
                   {!projectId && (
-                    <td className="px-4 py-3 text-slate-700">
+                    <td className="px-4 py-3 text-fg-muted">
                       {task.project.name}
                     </td>
                   )}
@@ -324,9 +324,9 @@ export function TasksList({
                       ) : null}
                     </div>
                   </td>
-                  <td className="px-4 py-3 text-slate-700">
+                  <td className="px-4 py-3 text-fg-muted">
                     {task.assignees.length === 0 ? (
-                      <span className="text-slate-400">Unassigned</span>
+                      <span className="text-fg-subtle">Unassigned</span>
                     ) : (
                       task.assignees.map((a) => a.name).join(', ')
                     )}
@@ -336,7 +336,7 @@ export function TasksList({
                       className={
                         task.isOverdue
                           ? 'font-medium text-red-700'
-                          : 'text-slate-700'
+                          : 'text-fg-muted'
                       }
                     >
                       {formatDay(task.dueDate)}
@@ -368,11 +368,11 @@ export function TasksList({
                     <p className="font-mono text-xs text-royal-700">
                       {task.ref}
                     </p>
-                    <p className="font-medium text-navy-900">{task.title}</p>
+                    <p className="font-medium text-fg">{task.title}</p>
                   </div>
                   <TaskStatusBadge status={task.status} />
                 </div>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-fg-subtle">
                   {!projectId && `${task.project.name} · `}
                   {task.assignees.map((a) => a.name).join(', ') || 'Unassigned'}
                 </p>
@@ -381,7 +381,7 @@ export function TasksList({
                     className={
                       task.isOverdue
                         ? 'font-medium text-red-700'
-                        : 'text-slate-600'
+                        : 'text-fg-muted'
                     }
                   >
                     Due {formatDay(task.dueDate)}
@@ -395,7 +395,7 @@ export function TasksList({
         </ul>
 
         {!loading && tasks.length === 0 && (
-          <p className="px-5 py-10 text-center text-sm text-slate-500">
+          <p className="px-5 py-10 text-center text-sm text-fg-subtle">
             {status === 'open' &&
             !search &&
             !priority &&
@@ -406,14 +406,14 @@ export function TasksList({
           </p>
         )}
         {loading && tasks.length === 0 && (
-          <p className="px-5 py-10 text-center text-sm text-slate-500">
+          <p className="px-5 py-10 text-center text-sm text-fg-subtle">
             Loading…
           </p>
         )}
 
         {meta && meta.totalPages > 1 && (
           <div className="flex items-center justify-between border-t border-border px-4 py-3 text-sm">
-            <span className="text-slate-500">
+            <span className="text-fg-subtle">
               Page {meta.page} of {meta.totalPages} · {meta.total} tasks
             </span>
             <div className="flex gap-2">

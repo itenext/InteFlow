@@ -21,14 +21,14 @@ import { CsvButton, TaskReportTable } from './reports-page';
 
 const TONE: Record<MyActivityKind, string> = {
   ASSIGNED: 'bg-royal-50 text-royal-700 ring-royal-600/20',
-  UNASSIGNED: 'bg-slate-100 text-slate-700 ring-slate-500/20',
-  UPDATE: 'bg-slate-100 text-slate-700 ring-slate-500/20',
+  UNASSIGNED: 'bg-muted text-fg-muted ring-slate-500/20',
+  UPDATE: 'bg-muted text-fg-muted ring-slate-500/20',
   SUBMITTED: 'bg-violet-50 text-violet-700 ring-violet-600/20',
   APPROVED: 'bg-emerald-50 text-emerald-700 ring-emerald-600/20',
   CHANGES_REQUESTED: 'bg-orange-50 text-orange-700 ring-orange-600/20',
   REOPENED: 'bg-amber-50 text-amber-800 ring-amber-600/20',
-  COMMENT: 'bg-slate-100 text-slate-700 ring-slate-500/20',
-  WORK_LOG: 'bg-slate-100 text-slate-700 ring-slate-500/20',
+  COMMENT: 'bg-muted text-fg-muted ring-slate-500/20',
+  WORK_LOG: 'bg-muted text-fg-muted ring-slate-500/20',
 };
 
 type Tab = 'activity' | MyTaskView;
@@ -93,8 +93,8 @@ export function MyActivity() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-xl font-semibold text-navy-900">My Activity</h1>
-        <p className="mt-1 text-sm text-slate-600">
+        <h1 className="text-xl font-semibold text-fg">My Activity</h1>
+        <p className="mt-1 text-sm text-fg-muted">
           Your task history, progress updates, reviews, comments and work logs.
           Only you and the Admin can see it.
         </p>
@@ -118,7 +118,7 @@ export function MyActivity() {
                   'rounded-lg px-3 py-1.5',
                   tab === t.id
                     ? 'bg-royal-50 font-medium text-royal-700'
-                    : 'text-slate-600 hover:bg-surface',
+                    : 'text-fg-muted hover:bg-hover',
                 )}
               >
                 {t.label}
@@ -178,14 +178,14 @@ export function MyActivity() {
           (items === null ? (
             <div className="m-5 h-32 animate-pulse rounded-lg bg-surface" />
           ) : items.length === 0 ? (
-            <p className="px-5 py-10 text-center text-sm text-slate-500">
+            <p className="px-5 py-10 text-center text-sm text-fg-subtle">
               No activity in this period.
             </p>
           ) : (
             <div className="divide-y divide-border">
               {[...days.entries()].map(([day, list]) => (
                 <section key={day} className="px-5 py-4">
-                  <h2 className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                  <h2 className="mb-2 text-xs font-semibold uppercase tracking-wide text-fg-subtle">
                     {formatDay(day)}
                   </h2>
                   <ul className="space-y-3">
@@ -203,7 +203,7 @@ export function MyActivity() {
                           {MY_ACTIVITY_LABELS[item.kind]}
                         </span>
                         <div className="min-w-0">
-                          <p className="text-navy-900">
+                          <p className="text-fg">
                             {item.task ? (
                               <Link
                                 href={`/tasks/${item.task.id}`}
@@ -219,11 +219,11 @@ export function MyActivity() {
                             )}
                           </p>
                           {item.text && (
-                            <p className="whitespace-pre-line break-words text-slate-600">
+                            <p className="whitespace-pre-line break-words text-fg-muted">
                               {item.text}
                             </p>
                           )}
-                          <p className="text-xs text-slate-500">
+                          <p className="text-xs text-fg-subtle">
                             {formatDateTime(item.at, user?.timezone)}
                             {item.actor && ` · by ${item.actor.name}`}
                             {item.task &&
@@ -243,7 +243,7 @@ export function MyActivity() {
           (tasks === null ? (
             <div className="m-5 h-32 animate-pulse rounded-lg bg-surface" />
           ) : tasks.length === 0 ? (
-            <p className="px-5 py-10 text-center text-sm text-slate-500">
+            <p className="px-5 py-10 text-center text-sm text-fg-subtle">
               {tab === 'pending'
                 ? 'You have no open tasks.'
                 : 'No completed tasks yet.'}

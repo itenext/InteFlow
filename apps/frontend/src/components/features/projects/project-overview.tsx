@@ -27,11 +27,11 @@ export function ProjectOverview({ project }: { project: ProjectDetail }) {
         <CardHeader title="About this project" />
         <div className="px-5 py-4">
           {project.description ? (
-            <p className="whitespace-pre-line text-sm leading-relaxed text-slate-700">
+            <p className="whitespace-pre-line text-sm leading-relaxed text-fg-muted">
               {project.description}
             </p>
           ) : (
-            <p className="text-sm text-slate-500">No description.</p>
+            <p className="text-sm text-fg-subtle">No description.</p>
           )}
           <div className="mt-6 max-w-sm">
             <MilestoneProgress {...project.milestones} />
@@ -46,8 +46,8 @@ export function ProjectOverview({ project }: { project: ProjectDetail }) {
               key={label}
               className="flex justify-between gap-4 py-2.5 text-sm"
             >
-              <dt className="text-slate-500">{label}</dt>
-              <dd className="text-right font-medium text-navy-900">{value}</dd>
+              <dt className="text-fg-subtle">{label}</dt>
+              <dd className="text-right font-medium text-fg">{value}</dd>
             </div>
           ))}
         </dl>

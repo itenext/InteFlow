@@ -81,10 +81,10 @@ export function NotificationPreferencesCard() {
                         }}
                       />
                       <span>
-                        <span className="block text-sm font-medium text-navy-900">
+                        <span className="block text-sm font-medium text-fg">
                           {o.label}
                         </span>
-                        <span className="block text-xs text-slate-500">
+                        <span className="block text-xs text-fg-subtle">
                           {o.description}
                         </span>
                       </span>

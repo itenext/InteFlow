@@ -165,7 +165,7 @@ export function WorkloadChart({
       action={action}
       chart={
         data.length === 0 ? (
-          <p className="py-6 text-center text-sm text-slate-500">
+          <p className="py-6 text-center text-sm text-fg-subtle">
             No active Team Members yet.
           </p>
         ) : (
@@ -256,13 +256,13 @@ export function ProjectProgressTable({
         action={action}
       />
       {rows.length === 0 ? (
-        <p className="px-5 py-8 text-center text-sm text-slate-500">
+        <p className="px-5 py-8 text-center text-sm text-fg-subtle">
           No projects yet.
         </p>
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead className="border-b border-border text-xs text-slate-500">
+            <thead className="border-b border-border text-xs text-fg-subtle">
               <tr>
                 <th className="px-5 py-2 font-medium">Project</th>
                 <th className="px-3 py-2 font-medium">Status</th>
@@ -280,11 +280,11 @@ export function ProjectProgressTable({
                   <td className="px-5 py-2.5">
                     <Link
                       href={`/projects/${r.project.id}`}
-                      className="font-medium text-navy-900 hover:text-royal-700"
+                      className="font-medium text-fg hover:text-royal-700"
                     >
                       {r.project.name}
                     </Link>
-                    <p className="text-xs text-slate-500">
+                    <p className="text-xs text-fg-subtle">
                       {r.project.key} · {r.owner.name}
                     </p>
                   </td>
@@ -293,7 +293,7 @@ export function ProjectProgressTable({
                   </td>
                   <td className="px-3 py-2.5">
                     {r.completionPct === null ? (
-                      <span className="text-xs text-slate-400">No tasks</span>
+                      <span className="text-xs text-fg-subtle">No tasks</span>
                     ) : (
                       <div className="flex items-center gap-2">
                         <ProgressBar
@@ -301,7 +301,7 @@ export function ProjectProgressTable({
                           label={`${r.project.name} completed`}
                           className="flex-1"
                         />
-                        <span className="w-20 text-right text-xs tabular-nums text-slate-600">
+                        <span className="w-20 text-right text-xs tabular-nums text-fg-muted">
                           {r.tasks.completed}/{r.tasks.total} ({r.completionPct}
                           %)
                         </span>
@@ -325,7 +325,7 @@ export function ProjectProgressTable({
                   <td className="px-3 py-2.5 text-right tabular-nums">
                     {r.milestones.completed}/{r.milestones.total}
                   </td>
-                  <td className="whitespace-nowrap px-5 py-2.5 text-slate-600">
+                  <td className="whitespace-nowrap px-5 py-2.5 text-fg-muted">
                     {formatDay(r.project.targetDate)}
                   </td>
                 </tr>
@@ -351,7 +351,7 @@ export function TaskReportTable({ rows }: { rows: ReportTaskRow[] }) {
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-left text-sm">
-        <thead className="border-b border-border text-xs text-slate-500">
+        <thead className="border-b border-border text-xs text-fg-subtle">
           <tr>
             <th className="px-5 py-2 font-medium">Task</th>
             <th className="px-3 py-2 font-medium">Project</th>
@@ -370,24 +370,24 @@ export function TaskReportTable({ rows }: { rows: ReportTaskRow[] }) {
                   <span className="font-mono text-xs text-royal-700">
                     {t.ref}
                   </span>
-                  <span className="block font-medium text-navy-900 group-hover:text-royal-700">
+                  <span className="block font-medium text-fg group-hover:text-royal-700">
                     {t.title}
                   </span>
                 </Link>
               </td>
-              <td className="px-3 py-2.5 text-slate-700">{t.project.name}</td>
+              <td className="px-3 py-2.5 text-fg-muted">{t.project.name}</td>
               <td className="px-3 py-2.5">
                 <TaskStatusBadge status={t.status} />
               </td>
               <td className="px-3 py-2.5">
                 <PriorityBadge priority={t.priority} />
               </td>
-              <td className="px-3 py-2.5 text-slate-700">
+              <td className="px-3 py-2.5 text-fg-muted">
                 {t.assignees.map((a) => a.name).join(', ') || '—'}
               </td>
               <td className="whitespace-nowrap px-3 py-2.5">
                 <span
-                  className={t.isOverdue ? 'text-red-700' : 'text-slate-700'}
+                  className={t.isOverdue ? 'text-red-700' : 'text-fg-muted'}
                 >
                   {formatDay(t.dueDate)}
                 </span>
@@ -397,7 +397,7 @@ export function TaskReportTable({ rows }: { rows: ReportTaskRow[] }) {
                   </span>
                 )}
               </td>
-              <td className="whitespace-nowrap px-5 py-2.5 text-slate-700">
+              <td className="whitespace-nowrap px-5 py-2.5 text-fg-muted">
                 {t.completedAt ? formatDateTime(t.completedAt) : '—'}
               </td>
             </tr>
@@ -470,7 +470,7 @@ function TaskReport({
                 'rounded-lg px-3 py-1.5',
                 filters.view === v.id
                   ? 'bg-royal-50 font-medium text-royal-700'
-                  : 'text-slate-600 hover:bg-surface',
+                  : 'text-fg-muted hover:bg-hover',
               )}
             >
               {v.label}
@@ -580,13 +580,13 @@ function TaskReport({
         </div>
       )}
       {rows && rows.length === 0 && (
-        <p className="px-5 py-8 text-center text-sm text-slate-500">
+        <p className="px-5 py-8 text-center text-sm text-fg-subtle">
           No tasks match these filters.
         </p>
       )}
       {rows && rows.length > 0 && <TaskReportTable rows={rows} />}
       {meta && meta.totalPages > 1 && (
-        <div className="flex items-center justify-between border-t border-border px-5 py-3 text-xs text-slate-600">
+        <div className="flex items-center justify-between border-t border-border px-5 py-3 text-xs text-fg-muted">
           <span>
             Page {meta.page} of {meta.totalPages}
           </span>
@@ -727,12 +727,12 @@ function WorkLogExport({
             </Select>
           )}
         </Field>
-        <div className="flex items-end text-sm text-slate-700">
+        <div className="flex items-end text-sm text-fg-muted">
           {error ? (
             <span className="text-red-700">{error}</span>
           ) : total ? (
             <span>
-              <strong className="text-navy-900">
+              <strong className="text-fg">
                 {formatMinutes(total.minutes)}
               </strong>{' '}
               in {fmt(total.entries)}{' '}
@@ -779,17 +779,17 @@ export function ReportsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-xl font-semibold text-navy-900">
+        <h1 className="text-xl font-semibold text-fg">
           Reports &amp; Analytics
         </h1>
-        <p className="mt-1 text-sm text-slate-600">
+        <p className="mt-1 text-sm text-fg-muted">
           Live numbers from the database. Each task is counted once, however
           many people share it. Every report downloads as CSV.
         </p>
       </div>
 
       {!data ? (
-        <div className="h-64 animate-pulse rounded-[var(--radius-card)] bg-white/60" />
+        <div className="h-64 animate-pulse rounded-[var(--radius-card)] bg-panel/60" />
       ) : (
         <>
           <ul className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-8">
@@ -807,17 +807,17 @@ export function ReportsPage() {
             ).map(([label, value]) => (
               <li
                 key={label}
-                className="rounded-[var(--radius-card)] border border-border bg-white p-4 shadow-[var(--shadow-card)]"
+                className="rounded-[var(--radius-card)] border border-border bg-panel p-4 shadow-[var(--shadow-card)]"
               >
                 <p
                   className={cn(
-                    'text-2xl font-semibold text-navy-900',
+                    'text-2xl font-semibold text-fg',
                     label === 'Overdue tasks' && value > 0 && 'text-red-700',
                   )}
                 >
                   {fmt(value)}
                 </p>
-                <p className="mt-1 text-xs text-slate-600">{label}</p>
+                <p className="mt-1 text-xs text-fg-muted">{label}</p>
               </li>
             ))}
           </ul>
@@ -856,7 +856,7 @@ export function ReportsPage() {
         <WorkLogExport today={data.today} projects={projects} people={people} />
       )}
 
-      <p className="text-xs text-slate-500">
+      <p className="text-xs text-fg-subtle">
         The audit history is under{' '}
         <Link href="/settings" className="text-royal-700 hover:underline">
           Settings

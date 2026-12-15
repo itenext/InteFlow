@@ -26,10 +26,10 @@ export function WorkLogList({
     <div className="space-y-6">
       {[...days.entries()].map(([date, entries]) => (
         <section key={date}>
-          <h3 className="flex items-baseline justify-between border-b border-border pb-1 text-sm font-semibold text-navy-900">
+          <h3 className="flex items-baseline justify-between border-b border-border pb-1 text-sm font-semibold text-fg">
             {formatDay(date)}
             {!showPerson && (
-              <span className="text-xs font-normal text-slate-500">
+              <span className="text-xs font-normal text-fg-subtle">
                 {formatMinutes(entries.reduce((s, l) => s + l.minutesSpent, 0))}{' '}
                 logged
               </span>
@@ -42,9 +42,9 @@ export function WorkLogList({
                 className="flex flex-col gap-2 py-3 sm:flex-row sm:justify-between"
               >
                 <div className="min-w-0 space-y-1">
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-fg-subtle">
                     {showPerson && (
-                      <span className="font-medium text-navy-900">
+                      <span className="font-medium text-fg">
                         {log.user.name} ·{' '}
                       </span>
                     )}
@@ -61,17 +61,17 @@ export function WorkLogList({
                       </>
                     )}
                   </p>
-                  <p className="whitespace-pre-line text-sm text-slate-800">
+                  <p className="whitespace-pre-line text-sm text-fg">
                     {log.summary}
                   </p>
                   {log.completed && (
-                    <p className="text-sm text-slate-600">
+                    <p className="text-sm text-fg-muted">
                       <span className="font-medium">Completed:</span>{' '}
                       {log.completed}
                     </p>
                   )}
                   {log.nextSteps && (
-                    <p className="text-sm text-slate-600">
+                    <p className="text-sm text-fg-muted">
                       <span className="font-medium">Next:</span> {log.nextSteps}
                     </p>
                   )}
@@ -86,7 +86,7 @@ export function WorkLogList({
                   )}
                 </div>
                 <div className="flex shrink-0 items-start gap-1 sm:flex-col sm:items-end">
-                  <span className="rounded-full bg-surface px-2 py-0.5 text-xs font-medium text-navy-800 ring-1 ring-border">
+                  <span className="rounded-full bg-surface px-2 py-0.5 text-xs font-medium text-fg ring-1 ring-border">
                     {formatMinutes(log.minutesSpent)}
                   </span>
                   {log.canEdit && (onEdit || onDelete) && (

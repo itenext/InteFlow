@@ -19,11 +19,11 @@ export function RequireRole({
   if (user?.role !== role) {
     return (
       <div className="flex flex-col items-center gap-3 py-16 text-center">
-        <ShieldAlert className="size-8 text-slate-400" aria-hidden="true" />
-        <h1 className="text-lg font-semibold text-navy-900">
+        <ShieldAlert className="size-8 text-fg-subtle" aria-hidden="true" />
+        <h1 className="text-lg font-semibold text-fg">
           You do not have access to this page
         </h1>
-        <p className="text-sm text-slate-500">
+        <p className="text-sm text-fg-subtle">
           Ask your Admin if you think you should.
         </p>
       </div>

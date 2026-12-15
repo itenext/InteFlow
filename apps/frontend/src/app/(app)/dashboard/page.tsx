@@ -56,19 +56,19 @@ export default function DashboardPage() {
                     aria-hidden="true"
                     className={cn(
                       'mt-0.5 size-4 shrink-0',
-                      done ? 'text-royal-600' : 'text-slate-300',
+                      done ? 'text-royal-600' : 'text-border-strong',
                     )}
                   />
                   <div>
                     <p
                       className={cn(
                         'text-sm',
-                        done ? 'font-medium text-navy-900' : 'text-slate-600',
+                        done ? 'font-medium text-fg' : 'text-fg-muted',
                       )}
                     >
                       Stage {item.stage}: {item.name}
                     </p>
-                    <p className="text-xs text-slate-500">{item.detail}</p>
+                    <p className="text-xs text-fg-subtle">{item.detail}</p>
                   </div>
                 </li>
               );

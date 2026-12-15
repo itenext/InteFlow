@@ -29,13 +29,13 @@ export function TemporaryPasswordNotice({
       </Alert>
       <dl className="space-y-3 rounded-lg bg-surface p-4 text-sm">
         <div>
-          <dt className="text-xs text-slate-500">Email</dt>
-          <dd className="font-medium text-navy-900">{result.user.email}</dd>
+          <dt className="text-xs text-fg-subtle">Email</dt>
+          <dd className="font-medium text-fg">{result.user.email}</dd>
         </div>
         <div>
-          <dt className="text-xs text-slate-500">Temporary password</dt>
+          <dt className="text-xs text-fg-subtle">Temporary password</dt>
           <dd className="mt-1 flex items-center gap-2">
-            <code className="rounded-md border border-border bg-white px-2 py-1 font-mono text-base tracking-wide text-navy-900">
+            <code className="rounded-md border border-border bg-panel px-2 py-1 font-mono text-base tracking-wide text-fg">
               {result.temporaryPassword}
             </code>
             <Button variant="secondary" size="sm" onClick={copy}>

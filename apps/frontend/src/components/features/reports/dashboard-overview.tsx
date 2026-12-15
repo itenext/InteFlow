@@ -37,7 +37,7 @@ function TaskRows({
 }) {
   if (tasks.length === 0) {
     return (
-      <p className="px-5 py-6 text-center text-sm text-slate-500">{empty}</p>
+      <p className="px-5 py-6 text-center text-sm text-fg-subtle">{empty}</p>
     );
   }
   return (
@@ -46,22 +46,22 @@ function TaskRows({
         <li key={t.id}>
           <Link
             href={`/tasks/${t.id}`}
-            className="flex items-start justify-between gap-3 px-5 py-3 hover:bg-surface"
+            className="flex items-start justify-between gap-3 px-5 py-3 hover:bg-hover"
           >
             <div className="min-w-0">
-              <p className="truncate text-sm font-medium text-navy-900">
+              <p className="truncate text-sm font-medium text-fg">
                 <span className="mr-2 font-mono text-xs text-royal-700">
                   {t.ref}
                 </span>
                 {t.title}
               </p>
-              <p className="truncate text-xs text-slate-500">
+              <p className="truncate text-xs text-fg-subtle">
                 {t.project.name}
                 {showAssignees &&
                   ` · ${t.assignees.map((a) => a.name).join(', ') || 'Unassigned'}`}
               </p>
             </div>
-            <div className="shrink-0 text-right text-xs text-slate-600">
+            <div className="shrink-0 text-right text-xs text-fg-muted">
               {when(t)}
             </div>
           </Link>
@@ -94,7 +94,7 @@ export function AdminOverview() {
   if (error) return <Alert tone="error">{error}</Alert>;
   if (!data) {
     return (
-      <div className="h-64 animate-pulse rounded-[var(--radius-card)] bg-white/60" />
+      <div className="h-64 animate-pulse rounded-[var(--radius-card)] bg-panel/60" />
     );
   }
 
@@ -151,15 +151,15 @@ export function AdminOverview() {
             description="Across all projects"
           />
           {data.recentActivity.length === 0 ? (
-            <p className="px-5 py-6 text-center text-sm text-slate-500">
+            <p className="px-5 py-6 text-center text-sm text-fg-subtle">
               No activity yet.
             </p>
           ) : (
             <ul className="divide-y divide-border">
               {data.recentActivity.slice(0, 8).map((a) => (
                 <li key={a.id} className="px-5 py-2.5 text-sm">
-                  <p className="text-slate-700">
-                    <span className="font-medium text-navy-900">
+                  <p className="text-fg-muted">
+                    <span className="font-medium text-fg">
                       {a.actor?.name ?? 'System'}
                     </span>{' '}
                     {a.summary}
@@ -175,7 +175,7 @@ export function AdminOverview() {
                       </>
                     )}
                   </p>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-fg-subtle">
                     {formatDateTime(a.createdAt, user?.timezone)}
                   </p>
                 </li>
@@ -196,15 +196,15 @@ export function AdminOverview() {
             }
           />
           {data.recentAnnouncements.length === 0 ? (
-            <p className="px-5 py-6 text-center text-sm text-slate-500">
+            <p className="px-5 py-6 text-center text-sm text-fg-subtle">
               No announcements published yet.
             </p>
           ) : (
             <ul className="divide-y divide-border">
               {data.recentAnnouncements.map((a) => (
                 <li key={a.id} className="px-5 py-2.5">
-                  <p className="text-sm font-medium text-navy-900">{a.title}</p>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-sm font-medium text-fg">{a.title}</p>
+                  <p className="text-xs text-fg-subtle">
                     {formatDateTime(a.publishedAt, user?.timezone)}
                   </p>
                 </li>
@@ -302,23 +302,23 @@ export function MemberOverview() {
             }
           />
           {announcements && announcements.length === 0 && (
-            <p className="px-5 py-6 text-center text-sm text-slate-500">
+            <p className="px-5 py-6 text-center text-sm text-fg-subtle">
               No announcements yet.
             </p>
           )}
           <ul className="divide-y divide-border">
             {(announcements ?? []).map((a) => (
               <li key={a.id} className="px-5 py-2.5">
-                <p className="text-sm font-medium text-navy-900">
+                <p className="text-sm font-medium text-fg">
                   {!a.read && (
                     <span
-                      className="mr-1.5 inline-block size-2 rounded-full bg-royal-600"
+                      className="mr-1.5 inline-block size-2 rounded-full bg-primary"
                       aria-label="Unread"
                     />
                   )}
                   {a.title}
                 </p>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-fg-subtle">
                   {formatDateTime(a.publishedAt, user?.timezone)}
                 </p>
               </li>
@@ -338,7 +338,7 @@ export function MemberOverview() {
             }
           />
           {notifications && notifications.length === 0 && (
-            <p className="px-5 py-6 text-center text-sm text-slate-500">
+            <p className="px-5 py-6 text-center text-sm text-fg-subtle">
               No notifications yet.
             </p>
           )}

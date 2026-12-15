@@ -53,16 +53,14 @@ export function NotificationItem({
       type="button"
       onClick={() => onOpen(notification)}
       className={cn(
-        'flex w-full items-start gap-3 px-4 py-3 text-left hover:bg-surface',
+        'flex w-full items-start gap-3 px-4 py-3 text-left hover:bg-hover',
         unread && 'bg-royal-50/60',
       )}
     >
       <span
         className={cn(
           'mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full',
-          unread
-            ? 'bg-royal-100 text-royal-700'
-            : 'bg-slate-100 text-slate-500',
+          unread ? 'bg-royal-100 text-royal-700' : 'bg-muted text-fg-subtle',
         )}
         aria-hidden="true"
       >
@@ -72,17 +70,17 @@ export function NotificationItem({
         <span
           className={cn(
             'block text-sm',
-            unread ? 'font-medium text-navy-900' : 'text-slate-700',
+            unread ? 'font-medium text-fg' : 'text-fg-muted',
           )}
         >
           {notification.title}
         </span>
-        <span className="mt-0.5 block text-xs text-slate-500">
+        <span className="mt-0.5 block text-xs text-fg-subtle">
           {formatDateTime(notification.createdAt, timezone)}
         </span>
       </span>
       {unread && (
-        <span className="mt-2 size-2 shrink-0 rounded-full bg-royal-600">
+        <span className="mt-2 size-2 shrink-0 rounded-full bg-primary">
           <span className="sr-only">Unread</span>
         </span>
       )}

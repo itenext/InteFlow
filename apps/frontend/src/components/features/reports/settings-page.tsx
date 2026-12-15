@@ -104,9 +104,9 @@ function OrganisationSettings() {
                 )}
               </Field>
             </div>
-            <p className="rounded-lg bg-surface px-3 py-2 text-sm text-slate-700">
+            <p className="rounded-lg bg-surface px-3 py-2 text-sm text-fg-muted">
               Active accounts:{' '}
-              <strong className="text-navy-900">
+              <strong className="text-fg">
                 {settings.activeUsers} of {settings.maxActiveUsers}
               </strong>{' '}
               (1 Admin and up to 9 Team Members, fixed for this version). Manage
@@ -238,14 +238,14 @@ function AuditHistory() {
         </div>
       )}
       {rows && rows.length === 0 && (
-        <p className="px-5 py-8 text-center text-sm text-slate-500">
+        <p className="px-5 py-8 text-center text-sm text-fg-subtle">
           No entries match these filters.
         </p>
       )}
       {rows && rows.length > 0 && (
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead className="border-b border-border text-xs text-slate-500">
+            <thead className="border-b border-border text-xs text-fg-subtle">
               <tr>
                 <th className="px-5 py-2 font-medium">When</th>
                 <th className="px-3 py-2 font-medium">Who</th>
@@ -257,19 +257,19 @@ function AuditHistory() {
             <tbody className="divide-y divide-border">
               {rows.map((r) => (
                 <tr key={r.id}>
-                  <td className="whitespace-nowrap px-5 py-2 text-slate-600">
+                  <td className="whitespace-nowrap px-5 py-2 text-fg-muted">
                     {formatDateTime(r.createdAt, user?.timezone)}
                   </td>
-                  <td className="whitespace-nowrap px-3 py-2 font-medium text-navy-900">
+                  <td className="whitespace-nowrap px-3 py-2 font-medium text-fg">
                     {r.actor?.name ?? 'System'}
                   </td>
-                  <td className="px-3 py-2 text-slate-700">
+                  <td className="px-3 py-2 text-fg-muted">
                     {r.summary}
-                    <span className="ml-2 font-mono text-xs text-slate-400">
+                    <span className="ml-2 font-mono text-xs text-fg-subtle">
                       {r.action}
                     </span>
                   </td>
-                  <td className="px-3 py-2 text-slate-600">
+                  <td className="px-3 py-2 text-fg-muted">
                     {r.project ? (
                       <Link
                         href={`/projects/${r.project.id}`}
@@ -281,7 +281,7 @@ function AuditHistory() {
                       '—'
                     )}
                   </td>
-                  <td className="whitespace-nowrap px-5 py-2 font-mono text-xs text-slate-500">
+                  <td className="whitespace-nowrap px-5 py-2 font-mono text-xs text-fg-subtle">
                     {r.ip ?? '—'}
                   </td>
                 </tr>
@@ -291,7 +291,7 @@ function AuditHistory() {
         </div>
       )}
       {meta && meta.totalPages > 1 && (
-        <div className="flex items-center justify-between border-t border-border px-5 py-3 text-xs text-slate-600">
+        <div className="flex items-center justify-between border-t border-border px-5 py-3 text-xs text-fg-muted">
           <span>
             Page {meta.page} of {meta.totalPages}
           </span>
@@ -323,8 +323,8 @@ export function SettingsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-xl font-semibold text-navy-900">Settings</h1>
-        <p className="mt-1 text-sm text-slate-600">
+        <h1 className="text-xl font-semibold text-fg">Settings</h1>
+        <p className="mt-1 text-sm text-fg-muted">
           Application settings and the audit history. Your own notification
           choices are in{' '}
           <Link href="/profile" className="text-royal-700 hover:underline">

@@ -7,7 +7,7 @@ export function Card({
   return (
     <section
       className={cn(
-        'rounded-[var(--radius-card)] border border-border bg-white shadow-[var(--shadow-card)]',
+        'rounded-[var(--radius-card)] border border-border bg-panel shadow-[var(--shadow-card)]',
         className,
       )}
       {...props}
@@ -27,9 +27,11 @@ export function CardHeader({
   return (
     <div className="flex items-start justify-between gap-4 border-b border-border px-5 py-4">
       <div>
-        <h2 className="text-sm font-semibold text-navy-900">{title}</h2>
+        <h2 className="text-[15px] font-semibold text-fg sm:text-sm">
+          {title}
+        </h2>
         {description && (
-          <p className="mt-0.5 text-xs text-slate-500">{description}</p>
+          <p className="mt-0.5 text-xs text-fg-subtle">{description}</p>
         )}
       </div>
       {action}

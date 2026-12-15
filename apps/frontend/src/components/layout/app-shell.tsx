@@ -8,6 +8,7 @@ import { NotificationBell } from '@/components/features/collaboration/notificati
 import { RealtimeProvider } from '@/contexts/realtime-context';
 import { Brand } from './brand';
 import { SidebarNav } from './sidebar-nav';
+import { ThemeToggle } from './theme-toggle';
 import { UserMenu } from './user-menu';
 
 interface AppShellProps {
@@ -34,12 +35,17 @@ export function AppShell({ user, children }: AppShellProps) {
   }, [drawerOpen]);
 
   const sidebar = (
-    <div className="flex h-full flex-col bg-navy-900 px-3 py-4">
-      <div className="px-2 pb-6">
-        <Brand inverted />
+    <div className="flex h-full flex-col border-r border-border bg-sidebar">
+      <div className="flex h-14 shrink-0 items-center px-4">
+        <Brand compact />
       </div>
-      <SidebarNav items={items} onNavigate={() => setDrawerOpen(false)} />
-      <p className="mt-auto px-3 pt-6 text-[11px] leading-snug text-navy-300">
+      <div className="flex-1 overflow-y-auto px-2.5 pb-4 pt-2">
+        <p className="px-2.5 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-fg-subtle">
+          Workspace
+        </p>
+        <SidebarNav items={items} onNavigate={() => setDrawerOpen(false)} />
+      </div>
+      <p className="border-t border-border px-4 py-3 text-[11px] leading-snug text-fg-subtle">
         One Team. Every Project. Complete Workflow.
       </p>
     </div>
@@ -47,9 +53,9 @@ export function AppShell({ user, children }: AppShellProps) {
 
   return (
     <RealtimeProvider>
-      <div className="min-h-screen lg:pl-64">
+      <div className="min-h-screen lg:pl-60">
         {/* Desktop sidebar */}
-        <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 lg:block">
+        <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 lg:block">
           {sidebar}
         </aside>
 
@@ -59,7 +65,7 @@ export function AppShell({ user, children }: AppShellProps) {
             <button
               type="button"
               aria-label="Close menu"
-              className="absolute inset-0 bg-navy-950/50"
+              className="absolute inset-0 bg-black/40"
               onClick={() => setDrawerOpen(false)}
             />
             <aside
@@ -71,7 +77,7 @@ export function AppShell({ user, children }: AppShellProps) {
                 type="button"
                 aria-label="Close menu"
                 onClick={() => setDrawerOpen(false)}
-                className="absolute right-3 top-4 rounded-md p-1.5 text-navy-100 hover:bg-navy-800"
+                className="absolute right-3 top-3.5 rounded-md p-1.5 text-fg-muted hover:bg-hover"
               >
                 <X className="size-5" aria-hidden="true" />
               </button>
@@ -79,25 +85,26 @@ export function AppShell({ user, children }: AppShellProps) {
           </div>
         )}
 
-        <header className="sticky top-0 z-20 flex h-14 items-center gap-3 border-b border-border bg-white/90 px-4 backdrop-blur sm:px-6">
+        <header className="sticky top-0 z-20 flex h-14 items-center gap-3 border-b border-border bg-panel/85 px-4 backdrop-blur-md sm:px-6">
           <button
             type="button"
             aria-label="Open menu"
             aria-controls="mobile-nav"
             aria-expanded={drawerOpen}
             onClick={() => setDrawerOpen(true)}
-            className="-ml-1 rounded-md p-1.5 text-navy-800 hover:bg-surface lg:hidden"
+            className="-ml-1 rounded-md p-1.5 text-fg hover:bg-hover lg:hidden"
           >
             <Menu className="size-5" aria-hidden="true" />
           </button>
-          <Brand className="lg:hidden" />
+          <Brand compact className="lg:hidden" />
           <div className="ml-auto flex items-center gap-1">
+            <ThemeToggle />
             <NotificationBell />
             <UserMenu user={user} />
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+        <main className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-10 lg:py-8">
           {children}
         </main>
       </div>

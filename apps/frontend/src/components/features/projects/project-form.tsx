@@ -208,7 +208,7 @@ export function ProjectForm({ project }: { project?: ProjectDetail }) {
               maxLength={5000}
               value={values.description}
               onChange={set('description')}
-              className="block w-full rounded-lg border border-border bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-royal-500 focus:outline-none focus:ring-2 focus:ring-royal-500/20"
+              className="block w-full rounded-md border border-border-strong bg-panel shadow-sm px-3 py-2 text-sm text-fg placeholder:text-fg-subtle focus:border-royal-500 focus:outline-none focus:ring-2 focus:ring-royal-500/20"
             />
           )}
         </Field>
@@ -289,14 +289,12 @@ export function ProjectForm({ project }: { project?: ProjectDetail }) {
 
         {!editing && (
           <fieldset>
-            <legend className="text-sm font-medium text-navy-900">
-              Members
-            </legend>
-            <p className="mt-0.5 text-xs text-slate-500">
+            <legend className="text-sm font-medium text-fg">Members</legend>
+            <p className="mt-0.5 text-xs text-fg-subtle">
               The owner is added automatically. You can change members later.
             </p>
             {others.length === 0 ? (
-              <p className="mt-2 text-sm text-slate-500">
+              <p className="mt-2 text-sm text-fg-subtle">
                 No other active accounts yet.
               </p>
             ) : (
@@ -304,7 +302,7 @@ export function ProjectForm({ project }: { project?: ProjectDetail }) {
                 {others.map((p) => (
                   <label
                     key={p.id}
-                    className="flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm hover:bg-surface"
+                    className="flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm hover:bg-hover"
                   >
                     <input
                       type="checkbox"
@@ -314,7 +312,7 @@ export function ProjectForm({ project }: { project?: ProjectDetail }) {
                     />
                     <span className="min-w-0">
                       <span className="block truncate">{p.name}</span>
-                      <span className="block truncate text-xs text-slate-500">
+                      <span className="block truncate text-xs text-fg-subtle">
                         {p.email}
                       </span>
                     </span>
@@ -328,7 +326,7 @@ export function ProjectForm({ project }: { project?: ProjectDetail }) {
         <div className="flex justify-end gap-2 border-t border-border pt-4">
           <Link
             href={cancelHref}
-            className="inline-flex items-center rounded-lg border border-border bg-white px-4 py-2 text-sm font-medium text-navy-800 hover:bg-surface"
+            className="inline-flex items-center rounded-md border border-border-strong bg-panel shadow-sm h-9 px-3.5 text-sm font-medium text-fg hover:bg-hover"
           >
             Cancel
           </Link>

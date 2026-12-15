@@ -18,7 +18,7 @@ import * as tasksApi from '@/services/tasks.api';
 import * as workspaceApi from '@/services/workspace.api';
 
 const textareaClass =
-  'block w-full rounded-lg border border-border bg-white px-3 py-2 text-sm text-slate-900 focus:border-royal-500 focus:outline-none focus:ring-2 focus:ring-royal-500/20';
+  'block w-full rounded-md border border-border-strong bg-panel shadow-sm px-3 py-2 text-sm text-fg focus:border-royal-500 focus:outline-none focus:ring-2 focus:ring-royal-500/20';
 
 function shiftDays(date: string, days: number): string {
   const d = new Date(`${date}T00:00:00Z`);
@@ -236,10 +236,10 @@ export function WorkLogForm({
       </div>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <fieldset className="flex items-end gap-2">
-          <legend className="mb-1 text-sm font-medium text-navy-900">
+          <legend className="mb-1 text-sm font-medium text-fg">
             Time spent
           </legend>
-          <label className="flex items-center gap-1.5 text-sm text-slate-600">
+          <label className="flex items-center gap-1.5 text-sm text-fg-muted">
             <Input
               type="number"
               min={0}
@@ -251,7 +251,7 @@ export function WorkLogForm({
             />
             h
           </label>
-          <label className="flex items-center gap-1.5 text-sm text-slate-600">
+          <label className="flex items-center gap-1.5 text-sm text-fg-muted">
             <Input
               type="number"
               min={0}

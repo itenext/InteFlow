@@ -95,10 +95,10 @@ export function WorkReports() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-xl font-semibold tracking-tight text-navy-900 sm:text-2xl">
+        <h1 className="text-xl font-semibold tracking-tight text-fg sm:text-2xl">
           Work Reports
         </h1>
-        <p className="mt-1 text-sm text-slate-600">
+        <p className="mt-1 text-sm text-fg-muted">
           What the team logged, and the time per person.
         </p>
       </div>
@@ -187,7 +187,7 @@ export function WorkReports() {
         />
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead className="border-b border-border bg-surface text-xs uppercase tracking-wide text-slate-500">
+            <thead className="border-b border-border bg-surface text-xs uppercase tracking-wide text-fg-subtle">
               <tr>
                 <th className="px-5 py-3 font-medium">Person</th>
                 <th className="px-5 py-3 font-medium">Time</th>
@@ -205,7 +205,7 @@ export function WorkReports() {
                   <td className="px-5 py-2.5">
                     <button
                       type="button"
-                      className="font-medium text-navy-900 hover:text-royal-700 hover:underline"
+                      className="font-medium text-fg hover:text-royal-700 hover:underline"
                       aria-pressed={personId === t.user.id}
                       onClick={() => {
                         setPersonId(personId === t.user.id ? '' : t.user.id);
@@ -215,21 +215,21 @@ export function WorkReports() {
                       {t.user.name}
                     </button>
                   </td>
-                  <td className="px-5 py-2.5 text-slate-700">
+                  <td className="px-5 py-2.5 text-fg-muted">
                     {t.minutes === 0 ? (
-                      <span className="text-slate-400">Nothing logged</span>
+                      <span className="text-fg-subtle">Nothing logged</span>
                     ) : (
                       formatMinutes(t.minutes)
                     )}
                   </td>
-                  <td className="px-5 py-2.5 text-slate-700">{t.days}</td>
-                  <td className="px-5 py-2.5 text-slate-700">{t.entries}</td>
+                  <td className="px-5 py-2.5 text-fg-muted">{t.days}</td>
+                  <td className="px-5 py-2.5 text-fg-muted">{t.entries}</td>
                   <td
                     className={cn(
                       'px-5 py-2.5',
                       t.blockers > 0
                         ? 'font-medium text-amber-800'
-                        : 'text-slate-700',
+                        : 'text-fg-muted',
                     )}
                   >
                     {t.blockers}
@@ -239,7 +239,7 @@ export function WorkReports() {
             </tbody>
           </table>
           {totals?.length === 0 && (
-            <p className="px-5 py-8 text-center text-sm text-slate-500">
+            <p className="px-5 py-8 text-center text-sm text-fg-subtle">
               No Team Members yet.
             </p>
           )}
@@ -263,14 +263,14 @@ export function WorkReports() {
         />
         <div className="p-5">
           {logs.length === 0 && (
-            <p className="py-6 text-center text-sm text-slate-500">
+            <p className="py-6 text-center text-sm text-fg-subtle">
               No work logged in this period.
             </p>
           )}
           <WorkLogList logs={logs} showPerson />
           {meta && meta.totalPages > 1 && (
             <div className="mt-4 flex items-center justify-between border-t border-border pt-3 text-sm">
-              <span className="text-slate-500">
+              <span className="text-fg-subtle">
                 Page {meta.page} of {meta.totalPages}
               </span>
               <div className="flex gap-2">

@@ -4,10 +4,11 @@ import { cn } from '@/lib/cn';
 type Variant = 'primary' | 'secondary' | 'danger' | 'ghost';
 
 const variants: Record<Variant, string> = {
-  primary: 'bg-royal-600 text-white hover:bg-royal-700',
-  secondary: 'border border-border bg-white text-navy-800 hover:bg-surface',
-  danger: 'bg-red-600 text-white hover:bg-red-700',
-  ghost: 'text-navy-700 hover:bg-surface',
+  primary: 'bg-primary text-white shadow-sm hover:bg-primary-hover',
+  secondary:
+    'border border-border-strong bg-panel text-fg shadow-sm hover:bg-hover',
+  danger: 'bg-danger text-white shadow-sm hover:bg-danger-hover',
+  ghost: 'text-fg-muted hover:bg-hover hover:text-fg',
 };
 
 export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
@@ -31,8 +32,8 @@ export function Button({
       type={type}
       disabled={disabled || loading}
       className={cn(
-        'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60',
-        size === 'sm' ? 'px-2.5 py-1.5 text-xs' : 'px-4 py-2 text-sm',
+        'inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60',
+        size === 'sm' ? 'h-7 px-2.5 text-xs' : 'h-9 px-3.5 text-sm',
         variants[variant],
         className,
       )}

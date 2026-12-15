@@ -124,10 +124,10 @@ export function ProjectMilestones({
         </div>
       )}
       {loading && (
-        <p className="px-5 py-8 text-center text-sm text-slate-500">Loading…</p>
+        <p className="px-5 py-8 text-center text-sm text-fg-subtle">Loading…</p>
       )}
       {!loading && !error && milestones.length === 0 && (
-        <p className="px-5 py-10 text-center text-sm text-slate-500">
+        <p className="px-5 py-10 text-center text-sm text-fg-subtle">
           No milestones yet.
         </p>
       )}
@@ -146,21 +146,21 @@ export function ProjectMilestones({
                     'mt-0.5 size-4 shrink-0',
                     m.status === 'COMPLETED'
                       ? 'text-emerald-600'
-                      : 'text-slate-400',
+                      : 'text-fg-subtle',
                   )}
                   aria-hidden="true"
                 />
                 <div className="min-w-0">
-                  <p className="text-sm font-medium text-navy-900">{m.title}</p>
+                  <p className="text-sm font-medium text-fg">{m.title}</p>
                   {m.description && (
-                    <p className="mt-0.5 whitespace-pre-line text-sm text-slate-600">
+                    <p className="mt-0.5 whitespace-pre-line text-sm text-fg-muted">
                       {m.description}
                     </p>
                   )}
                   <p
                     className={cn(
                       'mt-1 text-xs',
-                      overdue ? 'font-medium text-red-700' : 'text-slate-500',
+                      overdue ? 'font-medium text-red-700' : 'text-fg-subtle',
                     )}
                   >
                     {m.dueDate ? `Due ${formatDay(m.dueDate)}` : 'No due date'}
@@ -301,7 +301,7 @@ function MilestoneForm({
             maxLength={2000}
             value={description}
             onChange={(e) => setDescription(e.target.value)}
-            className="block w-full rounded-lg border border-border bg-white px-3 py-2 text-sm text-slate-900 focus:border-royal-500 focus:outline-none focus:ring-2 focus:ring-royal-500/20"
+            className="block w-full rounded-md border border-border-strong bg-panel shadow-sm px-3 py-2 text-sm text-fg focus:border-royal-500 focus:outline-none focus:ring-2 focus:ring-royal-500/20"
           />
         )}
       </Field>

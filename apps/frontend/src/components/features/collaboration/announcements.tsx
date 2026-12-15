@@ -25,7 +25,7 @@ const STATUS: Record<AnnouncementStatus, { label: string; tone: StatusTone }> =
   };
 
 const textareaClass =
-  'block w-full rounded-lg border border-border bg-white px-3 py-2 text-sm text-slate-900 focus:border-royal-500 focus:outline-none focus:ring-2 focus:ring-royal-500/20';
+  'block w-full rounded-md border border-border-strong bg-panel shadow-sm px-3 py-2 text-sm text-fg focus:border-royal-500 focus:outline-none focus:ring-2 focus:ring-royal-500/20';
 
 /** ISO time → value for <input type="datetime-local"> in the browser's zone. */
 function toLocalInput(iso: string | null): string {
@@ -74,22 +74,22 @@ export function AnnouncementsFeed() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold text-navy-900">Announcements</h1>
-        <p className="mt-1 text-sm text-slate-500">
+        <h1 className="text-2xl font-semibold text-fg">Announcements</h1>
+        <p className="mt-1 text-sm text-fg-subtle">
           News and notices from the Admin for the whole team.
         </p>
       </div>
       {error && <Alert tone="error">{error}</Alert>}
       {items === null && !error && (
-        <p className="py-10 text-center text-sm text-slate-500">Loading…</p>
+        <p className="py-10 text-center text-sm text-fg-subtle">Loading…</p>
       )}
       {items?.length === 0 && (
         <Card className="px-6 py-12 text-center">
           <Megaphone
-            className="mx-auto size-8 text-slate-300"
+            className="mx-auto size-8 text-border-strong"
             aria-hidden="true"
           />
-          <p className="mt-3 text-sm text-slate-500">
+          <p className="mt-3 text-sm text-fg-subtle">
             No announcements right now.
           </p>
         </Card>
@@ -102,15 +102,15 @@ export function AnnouncementsFeed() {
           >
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0">
-                <h2 className="text-base font-semibold text-navy-900">
+                <h2 className="text-base font-semibold text-fg">
                   {a.title}
                   {!a.read && (
-                    <span className="ml-2 rounded-full bg-royal-600 px-2 py-0.5 align-middle text-[11px] font-semibold text-white">
+                    <span className="ml-2 rounded-full bg-primary px-2 py-0.5 align-middle text-[11px] font-semibold text-white">
                       New
                     </span>
                   )}
                 </h2>
-                <p className="mt-0.5 text-xs text-slate-500">
+                <p className="mt-0.5 text-xs text-fg-subtle">
                   {a.createdBy.name} ·{' '}
                   {a.publishedAt &&
                     formatDateTime(a.publishedAt, user?.timezone)}
@@ -128,7 +128,7 @@ export function AnnouncementsFeed() {
                 </Button>
               )}
             </div>
-            <p className="mt-3 whitespace-pre-wrap text-sm text-slate-700">
+            <p className="mt-3 whitespace-pre-wrap text-sm text-fg-muted">
               {a.body}
             </p>
             {a.attachments.length > 0 && (
@@ -225,8 +225,8 @@ export function AnnouncementsManager() {
             className={cn(
               'rounded-full px-3 py-1.5 text-sm font-medium',
               status === f.value
-                ? 'bg-navy-900 text-white'
-                : 'bg-white text-slate-600 ring-1 ring-inset ring-border hover:bg-surface',
+                ? 'bg-inverse text-inverse-fg'
+                : 'bg-panel text-fg-muted ring-1 ring-inset ring-border hover:bg-hover',
             )}
           >
             {f.label}
@@ -240,15 +240,15 @@ export function AnnouncementsManager() {
 
       {error && <Alert tone="error">{error}</Alert>}
       {items === null && !error && (
-        <p className="py-10 text-center text-sm text-slate-500">Loading…</p>
+        <p className="py-10 text-center text-sm text-fg-subtle">Loading…</p>
       )}
       {items?.length === 0 && (
         <Card className="px-6 py-12 text-center">
           <Megaphone
-            className="mx-auto size-8 text-slate-300"
+            className="mx-auto size-8 text-border-strong"
             aria-hidden="true"
           />
-          <p className="mt-3 text-sm text-slate-500">
+          <p className="mt-3 text-sm text-fg-subtle">
             No announcements{status ? ' with this status' : ' yet'}.
           </p>
         </Card>
@@ -260,14 +260,12 @@ export function AnnouncementsManager() {
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h2 className="text-base font-semibold text-navy-900">
-                    {a.title}
-                  </h2>
+                  <h2 className="text-base font-semibold text-fg">{a.title}</h2>
                   <StatusBadge tone={STATUS[a.status].tone}>
                     {STATUS[a.status].label}
                   </StatusBadge>
                 </div>
-                <p className="mt-0.5 text-xs text-slate-500">
+                <p className="mt-0.5 text-xs text-fg-subtle">
                   {a.publishedAt
                     ? `Published ${formatDateTime(a.publishedAt, user?.timezone)}`
                     : `Last saved ${formatDateTime(a.updatedAt, user?.timezone)}`}
@@ -321,7 +319,7 @@ export function AnnouncementsManager() {
                 )}
               </div>
             </div>
-            <p className="mt-3 whitespace-pre-wrap text-sm text-slate-700">
+            <p className="mt-3 whitespace-pre-wrap text-sm text-fg-muted">
               {a.body}
             </p>
             <div className="mt-4 border-t border-border pt-4">
@@ -365,7 +363,7 @@ export function AnnouncementsManager() {
         }
         onClose={() => setConfirm(null)}
       >
-        <p className="text-sm font-medium text-navy-900">
+        <p className="text-sm font-medium text-fg">
           {confirm?.announcement.title}
         </p>
         <div className="mt-5 flex justify-end gap-2">

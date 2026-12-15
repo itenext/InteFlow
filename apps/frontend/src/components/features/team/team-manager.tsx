@@ -23,7 +23,8 @@ import { Dialog } from '@/components/ui/dialog';
 import { Input, Select } from '@/components/ui/field';
 import { StatusBadge } from '@/components/ui/status-badge';
 import { useAuth } from '@/contexts/auth-context';
-import { formatDate, formatDateTime, initials } from '@/lib/format';
+import { cn } from '@/lib/cn';
+import { formatDate, formatDateTime, avatarTone, initials } from '@/lib/format';
 import { errorMessage } from '@/services/api-client';
 import * as usersApi from '@/services/users.api';
 import { MemberForm, type MemberFormValues } from './member-form';
@@ -204,10 +205,10 @@ export function TeamManager() {
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight text-navy-900 sm:text-2xl">
+          <h1 className="text-xl font-semibold tracking-tight text-fg sm:text-2xl">
             Team
           </h1>
-          <p className="mt-1 text-sm text-slate-600">
+          <p className="mt-1 text-sm text-fg-muted">
             {usage
               ? `${usage.activeUsers} of ${usage.maxActiveUsers} active accounts in use`
               : 'Manage Team Member accounts'}
@@ -235,7 +236,7 @@ export function TeamManager() {
       <div className="flex flex-col gap-3 sm:flex-row">
         <div className="relative flex-1">
           <Search
-            className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400"
+            className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-fg-subtle"
             aria-hidden="true"
           />
           <Input
@@ -271,7 +272,7 @@ export function TeamManager() {
         {/* Desktop table */}
         <div className="hidden overflow-x-auto md:block">
           <table className="w-full text-left text-sm">
-            <thead className="border-b border-border bg-surface text-xs uppercase tracking-wide text-slate-500">
+            <thead className="border-b border-border bg-surface text-xs uppercase tracking-wide text-fg-subtle">
               <tr>
                 <th className="px-5 py-3 font-medium">Name</th>
                 <th className="px-5 py-3 font-medium">Role</th>
@@ -289,16 +290,16 @@ export function TeamManager() {
                   <td className="px-5 py-3">
                     <PersonCell user={user} />
                   </td>
-                  <td className="whitespace-nowrap px-5 py-3 text-slate-700">
+                  <td className="whitespace-nowrap px-5 py-3 text-fg-muted">
                     {ROLE_LABELS[user.role]}
                   </td>
                   <td className="px-5 py-3">
                     <AccountStatus user={user} />
                   </td>
-                  <td className="whitespace-nowrap px-5 py-3 text-slate-700">
+                  <td className="whitespace-nowrap px-5 py-3 text-fg-muted">
                     {formatDate(user.joinedAt, me?.timezone)}
                   </td>
-                  <td className="whitespace-nowrap px-5 py-3 text-slate-700">
+                  <td className="whitespace-nowrap px-5 py-3 text-fg-muted">
                     {formatDateTime(user.lastLoginAt, me?.timezone)}
                   </td>
                   <td className="px-5 py-3">{actionsFor(user)}</td>
@@ -318,12 +319,12 @@ export function TeamManager() {
               </div>
               <dl className="grid grid-cols-2 gap-2 text-xs">
                 <div>
-                  <dt className="text-slate-500">Role</dt>
-                  <dd className="text-slate-800">{ROLE_LABELS[user.role]}</dd>
+                  <dt className="text-fg-subtle">Role</dt>
+                  <dd className="text-fg">{ROLE_LABELS[user.role]}</dd>
                 </div>
                 <div>
-                  <dt className="text-slate-500">Last sign-in</dt>
-                  <dd className="text-slate-800">
+                  <dt className="text-fg-subtle">Last sign-in</dt>
+                  <dd className="text-fg">
                     {formatDateTime(user.lastLoginAt, me?.timezone)}
                   </dd>
                 </div>
@@ -334,19 +335,19 @@ export function TeamManager() {
         </ul>
 
         {!loading && users.length === 0 && (
-          <p className="px-5 py-10 text-center text-sm text-slate-500">
+          <p className="px-5 py-10 text-center text-sm text-fg-subtle">
             No accounts match these filters.
           </p>
         )}
         {loading && users.length === 0 && (
-          <p className="px-5 py-10 text-center text-sm text-slate-500">
+          <p className="px-5 py-10 text-center text-sm text-fg-subtle">
             Loading…
           </p>
         )}
 
         {meta && meta.totalPages > 1 && (
           <div className="flex items-center justify-between border-t border-border px-5 py-3 text-sm">
-            <span className="text-slate-500">
+            <span className="text-fg-subtle">
               Page {meta.page} of {meta.totalPages}
             </span>
             <div className="flex gap-2">
@@ -415,7 +416,7 @@ export function TeamManager() {
         {dialog?.kind === 'confirm' && (
           <div className="space-y-4">
             {actionError && <Alert tone="error">{actionError}</Alert>}
-            <p className="text-sm text-slate-600">
+            <p className="text-sm text-fg-muted">
               {
                 {
                   deactivate:
@@ -468,12 +469,17 @@ export function TeamManager() {
 function PersonCell({ user }: { user: PublicUser }) {
   return (
     <div className="flex min-w-0 items-center gap-3">
-      <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-navy-100 text-xs font-semibold text-navy-800">
+      <span
+        className={cn(
+          'flex size-9 shrink-0 items-center justify-center rounded-full text-xs font-semibold',
+          avatarTone(user.name),
+        )}
+      >
         {initials(user.name)}
       </span>
       <div className="min-w-0">
-        <p className="truncate font-medium text-navy-900">{user.name}</p>
-        <p className="truncate text-xs text-slate-500">{user.email}</p>
+        <p className="truncate font-medium text-fg">{user.name}</p>
+        <p className="truncate text-xs text-fg-subtle">{user.email}</p>
       </div>
     </div>
   );
