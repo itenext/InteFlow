@@ -9,7 +9,7 @@ export default function LoginPage() {
   return (
     <main className="flex min-h-screen items-center justify-center bg-surface px-4 py-12">
       <div className="w-full max-w-sm">
-        <Brand showTagline className="mb-8 justify-center" />
+        <Brand showTagline size="lg" className="mb-8 justify-center" />
         <div className="rounded-[var(--radius-card)] border border-border bg-white p-6 shadow-[var(--shadow-card)] sm:p-8">
           <h1 className="text-lg font-semibold text-navy-900">
             Sign in to InteFlow
