@@ -4,6 +4,7 @@ import { CalendarService } from './calendar.service.js';
 import { OrgClockService } from './org-clock.service.js';
 import { TaskAccessService } from './task-access.service.js';
 import { TaskDiscussionService } from './task-discussion.service.js';
+import { TaskRemindersService } from './task-reminders.service.js';
 import { TaskWorkflowService } from './task-workflow.service.js';
 import { CalendarController, TasksController } from './tasks.controller.js';
 import { TasksService } from './tasks.service.js';
@@ -18,6 +19,7 @@ import { TasksService } from './tasks.service.js';
     TaskDiscussionService,
     CalendarService,
     OrgClockService,
+    TaskRemindersService,
   ],
   exports: [OrgClockService, TaskAccessService],
 })

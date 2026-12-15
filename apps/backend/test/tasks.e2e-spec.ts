@@ -85,7 +85,6 @@ describe('Tasks and the approval workflow (e2e)', () => {
       expect(first.body.data).toMatchObject({
         ref: 'WEB-1',
         status: 'TODO',
-        progressPct: 0,
         estimateHours: 6.5,
         dueDate: '2027-01-10',
         assignees: [{ id: alice.id, progressPct: null }],
@@ -185,7 +184,7 @@ describe('Tasks and the approval workflow (e2e)', () => {
       const afterUpdate = await http()
         .get(`/api/v1/tasks/${id}`)
         .set(bearer(admin.session));
-      expect(afterUpdate.body.data.progressPct).toBe(60);
+      expect(afterUpdate.body.data).not.toHaveProperty('progressPct');
       expect(afterUpdate.body.data.assignees[0].progressPct).toBe(60);
 
       await act(id, 'submit-review', alice, {}).expect(400); // summary required
@@ -212,7 +211,7 @@ describe('Tasks and the approval workflow (e2e)', () => {
       }).expect(200);
       expect(approved.body.data).toMatchObject({
         status: 'COMPLETED',
-        progressPct: 100,
+        assignees: [{ id: alice.id, progressPct: 100 }],
         allowedActions: ['reopen', 'comment'],
       });
       expect(approved.body.data.completedAt).not.toBeNull();
@@ -343,7 +342,7 @@ describe('Tasks and the approval workflow (e2e)', () => {
   });
 
   describe('assignees and progress', () => {
-    it('keeps assignment history and averages progress per person', async () => {
+    it('keeps assignment history and per-person progress', async () => {
       const id = (await createTask()).body.data.id;
       await act(id, 'start', alice).expect(200);
       await http()
@@ -356,7 +355,11 @@ describe('Tasks and the approval workflow (e2e)', () => {
         .set(bearer(admin.session))
         .send({ userIds: [alice.id, bob.id] })
         .expect(200);
-      expect(both.body.data.progressPct).toBe(40);
+      // No averaging: Alice keeps her 80, Bob has not reported yet.
+      expect(both.body.data.assignees).toMatchObject([
+        { id: alice.id, progressPct: 80 },
+        { id: bob.id, progressPct: null },
+      ]);
       expect(both.body.data.allowedActions).not.toContain('start');
 
       // Bob is now assigned and can post his own progress.
@@ -368,7 +371,18 @@ describe('Tasks and the approval workflow (e2e)', () => {
       const detail = await http()
         .get(`/api/v1/tasks/${id}`)
         .set(bearer(admin.session));
-      expect(detail.body.data.progressPct).toBe(50);
+      expect(detail.body.data.assignees).toMatchObject([
+        { id: alice.id, progressPct: 80 },
+        { id: bob.id, progressPct: 20 },
+      ]);
+      const listed = await http()
+        .get(`/api/v1/tasks?projectId=${projectId}`)
+        .set(bearer(admin.session));
+      const row = listed.body.data.find((t: { id: string }) => t.id === id);
+      expect(row.assignees).toMatchObject([
+        { id: alice.id, progressPct: 80 },
+        { id: bob.id, progressPct: 20 },
+      ]);
 
       // Removing a project member with open tasks is blocked.
       await http()

@@ -58,25 +58,25 @@ export async function requireMilestoneInProject(
 }
 
 /**
- * Task progress: the average of each current assignee's latest update
- * (0 for someone who has not reported yet). Returns per-person values too.
+ * Each assignee's own latest reported progress, per task. A shared task has
+ * no single overall percentage, so nothing here is averaged.
  */
-export async function computeProgress(
+export async function loadAssigneeProgress(
   db: Prisma.TransactionClient,
-  taskId: string,
-): Promise<{ overall: number | null; byUser: Map<string, number> }> {
-  const assignees = await db.taskAssignee.findMany({
-    where: { taskId },
-    select: { userId: true },
-  });
+  taskIds: string[],
+): Promise<Map<string, Map<string, number>>> {
+  const result = new Map<string, Map<string, number>>();
+  if (taskIds.length === 0) return result;
   const latest = await db.taskUpdate.findMany({
-    where: { taskId },
+    where: { taskId: { in: taskIds } },
     orderBy: { createdAt: 'desc' },
-    distinct: ['userId'],
-    select: { userId: true, progressPct: true },
+    distinct: ['taskId', 'userId'],
+    select: { taskId: true, userId: true, progressPct: true },
   });
-  const byUser = new Map(latest.map((u) => [u.userId, u.progressPct]));
-  if (assignees.length === 0) return { overall: null, byUser };
-  const sum = assignees.reduce((s, a) => s + (byUser.get(a.userId) ?? 0), 0);
-  return { overall: Math.round(sum / assignees.length), byUser };
+  for (const u of latest) {
+    let byUser = result.get(u.taskId);
+    if (!byUser) result.set(u.taskId, (byUser = new Map()));
+    byUser.set(u.userId, u.progressPct);
+  }
+  return result;
 }

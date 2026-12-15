@@ -61,10 +61,17 @@ export type TaskAction =
   | 'postUpdate'
   | 'comment';
 
-export interface TaskAssigneeView extends UserRef {
-  assignedAt: string;
-  /** The person's latest reported progress (0-100), if any. */
+/**
+ * An assignee with their own latest reported progress (0-100), or null before
+ * their first update. A shared task has no single overall percentage: each
+ * person reports their own part. An approved task is 100 for everyone.
+ */
+export interface TaskAssigneeRef extends UserRef {
   progressPct: number | null;
+}
+
+export interface TaskAssigneeView extends TaskAssigneeRef {
+  assignedAt: string;
   isActive: boolean;
 }
 
@@ -78,11 +85,10 @@ export interface TaskSummary {
   priority: Priority;
   startDate: string | null;
   dueDate: string | null;
-  progressPct: number;
   isOverdue: boolean;
   project: { id: string; key: string; name: string; archived: boolean };
   milestone: { id: string; title: string } | null;
-  assignees: UserRef[];
+  assignees: TaskAssigneeRef[];
   submittedAt: string | null;
   completedAt: string | null;
   updatedAt: string;

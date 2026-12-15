@@ -43,9 +43,20 @@ const userRef = (u: { id: string; name: string; role: UserRef['role'] }) => ({
   role: u.role,
 });
 
+/** An assignee's own progress; an approved task is done for everyone on it. */
+function assigneeProgress(
+  task: { status: TaskWithRelations['status'] },
+  progressByUser: Map<string, number> | undefined,
+  userId: string,
+): number | null {
+  if (task.status === 'COMPLETED') return 100;
+  return progressByUser?.get(userId) ?? null;
+}
+
 export function toTaskSummary(
   task: TaskWithRelations,
   today: string,
+  progressByUser: Map<string, number> | undefined,
 ): TaskSummary {
   const dueDate = fromDbDate(task.dueDate);
   return {
@@ -56,7 +67,6 @@ export function toTaskSummary(
     priority: task.priority,
     startDate: fromDbDate(task.startDate),
     dueDate,
-    progressPct: task.progressPct,
     isOverdue: isTaskOverdue({ status: task.status, dueDate }, today),
     project: {
       id: task.project.id,
@@ -65,7 +75,10 @@ export function toTaskSummary(
       archived: task.project.archivedAt !== null,
     },
     milestone: task.milestone,
-    assignees: task.assignees.map((a) => userRef(a.user)),
+    assignees: task.assignees.map((a) => ({
+      ...userRef(a.user),
+      progressPct: assigneeProgress(task, progressByUser, a.userId),
+    })),
     submittedAt: task.submittedAt?.toISOString() ?? null,
     completedAt: task.completedAt?.toISOString() ?? null,
     updatedAt: task.updatedAt.toISOString(),
@@ -75,19 +88,15 @@ export function toTaskSummary(
 export function toTaskDetail(
   task: TaskWithDetail,
   today: string,
-  progressByUser: Map<string, number>,
+  progressByUser: Map<string, number> | undefined,
   allowedActions: TaskDetail['allowedActions'],
 ): TaskDetail {
-  const summary = toTaskSummary(task, today);
+  const summary = toTaskSummary(task, today, progressByUser);
   const assignees: TaskAssigneeView[] = task.assignees.map((a) => ({
     ...userRef(a.user),
     isActive: a.user.isActive,
     assignedAt: a.assignedAt.toISOString(),
-    // An approved task is done for everyone on it.
-    progressPct:
-      task.status === 'COMPLETED'
-        ? 100
-        : (progressByUser.get(a.userId) ?? null),
+    progressPct: assigneeProgress(task, progressByUser, a.userId),
   }));
   return {
     ...summary,

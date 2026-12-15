@@ -1,7 +1,9 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import {
   NOTIFICATION_RETENTION_DAYS,
+  NOTIFICATION_PREFERENCES,
   type ApiSuccess,
+  type NotificationPreferences,
   type NotificationType,
   type NotificationView,
 } from '@inteflow/shared';
@@ -58,10 +60,7 @@ export class NotificationsService {
         (id) => id !== input.actorId,
       );
       if (wanted.length === 0) return;
-      const active = await this.prisma.user.findMany({
-        where: { id: { in: wanted }, isActive: true },
-        select: { id: true },
-      });
+      const active = await this.recipients(wanted, input.type);
       if (active.length === 0) return;
       const rows = await this.prisma.notification.createManyAndReturn({
         data: active.map((user) => ({
@@ -84,6 +83,115 @@ export class NotificationsService {
     } catch (error) {
       this.logger.error(`Could not save notifications: ${String(error)}`);
     }
+  }
+
+  /** Active accounts that have not turned this type off. */
+  private recipients(userIds: string[], type: NotificationType) {
+    return this.prisma.user.findMany({
+      where: {
+        id: { in: userIds },
+        isActive: true,
+        NOT: { mutedNotifications: { has: type } },
+      },
+      select: { id: true },
+    });
+  }
+
+  /**
+   * New messages: one unread notification per person and conversation.
+   * While it is unread, later messages refresh it instead of adding more.
+   */
+  async notifyConversation(input: {
+    conversationId: string;
+    userIds: Iterable<string>;
+    title: string;
+    actorId: string;
+  }): Promise<void> {
+    try {
+      const wanted = [...new Set(input.userIds)].filter(
+        (id) => id !== input.actorId,
+      );
+      if (wanted.length === 0) return;
+      const people = await this.recipients(wanted, 'MESSAGE_RECEIVED');
+      const now = new Date();
+      for (const { id: userId } of people) {
+        const existing = await this.prisma.notification.findFirst({
+          where: {
+            userId,
+            type: 'MESSAGE_RECEIVED',
+            entityId: input.conversationId,
+            readAt: null,
+          },
+          select: { id: true },
+        });
+        const data = {
+          title: input.title.slice(0, 300),
+          actorId: input.actorId,
+          createdAt: now,
+        };
+        const row = existing
+          ? await this.prisma.notification.update({
+              where: { id: existing.id },
+              data,
+              include,
+            })
+          : await this.prisma.notification.create({
+              data: {
+                ...data,
+                userId,
+                type: 'MESSAGE_RECEIVED',
+                entityType: 'CONVERSATION',
+                entityId: input.conversationId,
+              },
+              include,
+            });
+        this.realtime.emitToUsers([userId], 'notification:new', toView(row));
+      }
+    } catch (error) {
+      this.logger.error(`Could not save notifications: ${String(error)}`);
+    }
+  }
+
+  /** Reading a conversation also clears its message notification. */
+  async markConversationRead(
+    userId: string,
+    conversationId: string,
+  ): Promise<void> {
+    await this.prisma.notification.updateMany({
+      where: {
+        userId,
+        type: 'MESSAGE_RECEIVED',
+        entityId: conversationId,
+        readAt: null,
+      },
+      data: { readAt: new Date() },
+    });
+  }
+
+  async preferences(userId: string): Promise<NotificationPreferences> {
+    const user = await this.prisma.user.findUniqueOrThrow({
+      where: { id: userId },
+      select: { mutedNotifications: true },
+    });
+    return { muted: user.mutedNotifications };
+  }
+
+  async setPreferences(
+    actor: AuthUser,
+    muted: NotificationType[],
+  ): Promise<NotificationPreferences> {
+    const allowed = new Set<NotificationType>(
+      NOTIFICATION_PREFERENCES.filter(
+        (p) => !p.adminOnly || actor.role === 'ADMIN',
+      ).map((p) => p.type),
+    );
+    const clean = [...new Set(muted)].filter((t) => allowed.has(t));
+    const saved = await this.prisma.user.update({
+      where: { id: actor.id },
+      data: { mutedNotifications: clean },
+      select: { mutedNotifications: true },
+    });
+    return { muted: saved.mutedNotifications };
   }
 
   async list(

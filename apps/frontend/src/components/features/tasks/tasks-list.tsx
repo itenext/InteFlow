@@ -22,7 +22,11 @@ import { formatDay } from '@/lib/format';
 import { apiRequest, errorMessage } from '@/services/api-client';
 import * as tasksApi from '@/services/tasks.api';
 import { PriorityBadge } from '../projects/project-badges';
-import { OverdueBadge, ProgressBar, TaskStatusBadge } from './task-badges';
+import {
+  AssigneeProgressList,
+  OverdueBadge,
+  TaskStatusBadge,
+} from './task-badges';
 
 const STATUSES: TaskStatus[] = [
   'TODO',
@@ -222,7 +226,9 @@ export function TasksList({
                 <th className="px-4 py-3 font-medium">Status</th>
                 <th className="px-4 py-3 font-medium">Assignees</th>
                 <th className="px-4 py-3 font-medium">Due</th>
-                <th className="w-32 px-4 py-3 font-medium">Progress</th>
+                <th className="w-56 px-4 py-3 font-medium">
+                  Progress by person
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
@@ -284,15 +290,7 @@ export function TasksList({
                     )}
                   </td>
                   <td className="px-4 py-3">
-                    <div className="flex items-center gap-2">
-                      <ProgressBar
-                        value={task.progressPct}
-                        className="flex-1"
-                      />
-                      <span className="w-9 text-right text-xs text-slate-500">
-                        {task.progressPct}%
-                      </span>
-                    </div>
+                    <AssigneeProgressList assignees={task.assignees} />
                   </td>
                 </tr>
               ))}
@@ -320,7 +318,7 @@ export function TasksList({
                   {!projectId && `${task.project.name} · `}
                   {task.assignees.map((a) => a.name).join(', ') || 'Unassigned'}
                 </p>
-                <div className="flex items-center gap-3 text-xs">
+                <div className="text-xs">
                   <span
                     className={
                       task.isOverdue
@@ -331,9 +329,8 @@ export function TasksList({
                     Due {formatDay(task.dueDate)}
                     {task.isOverdue && ' · Overdue'}
                   </span>
-                  <ProgressBar value={task.progressPct} className="flex-1" />
-                  <span className="text-slate-500">{task.progressPct}%</span>
                 </div>
+                <AssigneeProgressList assignees={task.assignees} />
               </Link>
             </li>
           ))}

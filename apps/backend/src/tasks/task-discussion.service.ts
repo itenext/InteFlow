@@ -22,7 +22,6 @@ import type { AuthUser } from '../auth/auth-user.js';
 import { userRefSelect } from '../projects/project.mapper.js';
 import type { CommentDto, CreateTaskUpdateDto } from './dto/workflow.dto.js';
 import { taskRef } from './task.mapper.js';
-import { computeProgress } from './task-rules.js';
 import { TasksService } from './tasks.service.js';
 
 /** Progress updates (by assignees) and comments (by anyone who can see). */
@@ -72,7 +71,7 @@ export class TaskDiscussionService {
     taskId: string,
     dto: CreateTaskUpdateDto,
   ): Promise<TaskUpdateView[]> {
-    await this.tasks.requireAction(actor, taskId, 'postUpdate');
+    const task = await this.tasks.requireAction(actor, taskId, 'postUpdate');
     await this.prisma.$transaction(async (tx) => {
       const update = await tx.taskUpdate.create({
         data: {
@@ -90,13 +89,18 @@ export class TaskDiscussionService {
         'TASK_UPDATE',
         update.id,
       );
-      const { overall } = await computeProgress(tx, taskId);
-      if (overall !== null) {
-        await tx.task.update({
-          where: { id: taskId },
-          data: { progressPct: overall },
-        });
-      }
+    });
+    const admins = await this.prisma.user.findMany({
+      where: { role: 'ADMIN', isActive: true },
+      select: { id: true },
+    });
+    await this.notifications.notify({
+      userIds: admins.map((a) => a.id),
+      type: 'TASK_UPDATE_POSTED',
+      entityType: 'TASK',
+      entityId: taskId,
+      title: `${actor.name} posted an update on ${taskRef(task)} (${dto.progressPct}%)${dto.blocker ? ' with a blocker' : ''}`,
+      actorId: actor.id,
     });
     return this.listUpdates(actor, taskId);
   }

@@ -101,7 +101,10 @@ describe('Work logs and dashboard (e2e)', () => {
     const after = await http()
       .get(`/api/v1/tasks/${task.body.data.id}`)
       .set(bearer(admin.session));
-    expect(after.body.data).toMatchObject({ status: 'TODO', progressPct: 0 });
+    expect(after.body.data).toMatchObject({
+      status: 'TODO',
+      assignees: [{ progressPct: null }],
+    });
   });
 
   it('enforces the date window, project membership and the 24-hour day', async () => {
