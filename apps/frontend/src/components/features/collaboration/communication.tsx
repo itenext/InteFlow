@@ -30,8 +30,8 @@ export function Communication() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-2xl font-semibold text-navy-900">Communication</h1>
-        <p className="mt-1 text-sm text-slate-500">
+        <h1 className="text-2xl font-semibold text-fg">Communication</h1>
+        <p className="mt-1 text-sm text-fg-subtle">
           {isAdmin
             ? 'Message the team and publish announcements.'
             : 'Direct messages and your project conversations.'}
@@ -61,12 +61,12 @@ export function Communication() {
                 '-mb-px flex items-center gap-2 border-b-2 px-3 py-2.5 text-sm font-medium',
                 tab === t.id
                   ? 'border-royal-600 text-royal-700'
-                  : 'border-transparent text-slate-500 hover:text-navy-900',
+                  : 'border-transparent text-fg-subtle hover:text-fg',
               )}
             >
               {t.label}
               {t.badge > 0 && (
-                <span className="rounded-full bg-royal-600 px-1.5 text-[11px] font-semibold leading-5 text-white">
+                <span className="rounded-full bg-primary px-1.5 text-[11px] font-semibold leading-5 text-white">
                   {t.badge}
                 </span>
               )}

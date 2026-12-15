@@ -5,22 +5,23 @@ import { cn } from '@/lib/cn';
 
 /*
  * Small, dependency-free charts for Reports & Analytics.
- * - Categorical slots in a fixed order (validated: adjacent CVD ΔE ≥ 11.8,
+ * - Categorical slots in a fixed order, light and dark steps defined in
+ *   globals.css (validated: adjacent CVD ΔE ≥ 11.8 light / 10.1 dark,
  *   normal-vision ΔE ≥ 20.5 on white). Slots 2–5 are under 3:1 against
  *   white, so every chart has a legend and a table view.
  * - Text always uses text colours; colour sits on the marks only.
  * - Thin marks: bars ≤ 16px with a 4px rounded end, 2px lines, 2px gaps.
  */
 export const SERIES = [
-  '#257de0', // 1 blue
-  '#f47230', // 2 orange
-  '#00b894', // 3 aqua
-  '#f2a600', // 4 yellow
-  '#ee7fac', // 5 magenta
+  'var(--series-1)', // 1 blue
+  'var(--series-2)', // 2 orange
+  'var(--series-3)', // 3 aqua
+  'var(--series-4)', // 4 yellow
+  'var(--series-5)', // 5 magenta
 ] as const;
-const GRID = '#e7e7e7';
-const AXIS = '#c2c2c2';
-const INK_SECONDARY = '#666666';
+const GRID = 'var(--chart-grid)';
+const AXIS = 'var(--chart-axis)';
+const INK_SECONDARY = 'var(--chart-ink-2)';
 
 const number = new Intl.NumberFormat('en-IN');
 export const fmt = (n: number) => number.format(n);
@@ -39,10 +40,10 @@ function Tooltip({ tip }: { tip: Tip | null }) {
   return (
     <div
       role="status"
-      className="pointer-events-none absolute z-10 min-w-32 -translate-x-1/2 -translate-y-full rounded-lg border border-border bg-white px-3 py-2 text-xs shadow-lg"
+      className="pointer-events-none absolute z-10 min-w-32 -translate-x-1/2 -translate-y-full rounded-lg border border-border bg-panel px-3 py-2 text-xs shadow-[var(--shadow-pop)]"
       style={{ left: tip.x, top: tip.y - 8 }}
     >
-      <p className="mb-1 text-slate-500">{tip.title}</p>
+      <p className="mb-1 text-fg-subtle">{tip.title}</p>
       {tip.rows.map((r) => (
         <p key={r.label} className="flex items-center gap-2">
           {r.color && (
@@ -52,10 +53,8 @@ function Tooltip({ tip }: { tip: Tip | null }) {
               style={{ background: r.color }}
             />
           )}
-          <span className="font-semibold tabular-nums text-navy-900">
-            {r.value}
-          </span>
-          <span className="text-slate-500">{r.label}</span>
+          <span className="font-semibold tabular-nums text-fg">{r.value}</span>
+          <span className="text-fg-subtle">{r.label}</span>
         </p>
       ))}
     </div>
@@ -86,7 +85,7 @@ export function Legend({
   items: { label: string; color: string; shape?: 'rect' | 'line' }[];
 }) {
   return (
-    <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600">
+    <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-fg-muted">
       {items.map((i) => (
         <li key={i.label} className="flex items-center gap-1.5">
           <span
@@ -129,17 +128,17 @@ export function ChartFrame({
     <section
       aria-labelledby={id}
       className={cn(
-        'rounded-[var(--radius-card)] border border-border bg-white shadow-[var(--shadow-card)]',
+        'rounded-[var(--radius-card)] border border-border bg-panel shadow-[var(--shadow-card)]',
         className,
       )}
     >
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border px-5 py-4">
         <div>
-          <h2 id={id} className="text-sm font-semibold text-navy-900">
+          <h2 id={id} className="text-sm font-semibold text-fg">
             {title}
           </h2>
           {description && (
-            <p className="mt-0.5 text-xs text-slate-500">{description}</p>
+            <p className="mt-0.5 text-xs text-fg-subtle">{description}</p>
           )}
         </div>
         <div className="flex items-center gap-2">
@@ -159,7 +158,7 @@ export function ChartFrame({
                   'rounded-md px-2 py-1 capitalize',
                   view === v
                     ? 'bg-royal-50 font-medium text-royal-700'
-                    : 'text-slate-600 hover:bg-surface',
+                    : 'text-fg-muted hover:bg-hover',
                 )}
               >
                 {v}
@@ -186,7 +185,7 @@ export function DataTable({
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-left text-sm">
-        <thead className="text-xs text-slate-500">
+        <thead className="text-xs text-fg-subtle">
           <tr>
             {headers.map((h, i) => (
               <th
@@ -206,9 +205,7 @@ export function DataTable({
                   key={i}
                   className={cn(
                     'py-1.5',
-                    i > 0
-                      ? 'text-right tabular-nums text-slate-700'
-                      : 'text-navy-900',
+                    i > 0 ? 'text-right tabular-nums text-fg-muted' : 'text-fg',
                   )}
                 >
                   {typeof cell === 'number' ? fmt(cell) : cell}
@@ -244,7 +241,7 @@ export function BarList({
             key={r.label}
             className="grid grid-cols-[8rem_1fr] items-center gap-3 text-xs"
           >
-            <span className="truncate text-slate-600" title={r.label}>
+            <span className="truncate text-fg-muted" title={r.label}>
               {r.label}
             </span>
             <div
@@ -274,7 +271,7 @@ export function BarList({
                   background: color,
                 }}
               />
-              <span className="font-medium tabular-nums text-navy-900">
+              <span className="font-medium tabular-nums text-fg">
                 {fmt(r.value)}
               </span>
             </div>
@@ -319,7 +316,7 @@ export function StackedBarList<K extends string>({
             key={r.id ?? r.label}
             className="grid grid-cols-[8rem_1fr] items-center gap-3 text-xs"
           >
-            <span className="truncate text-slate-600" title={r.label}>
+            <span className="truncate text-fg-muted" title={r.label}>
               {r.label}
             </span>
             <div className="flex items-center gap-2">
@@ -361,7 +358,7 @@ export function StackedBarList<K extends string>({
                   );
                 })}
               </div>
-              <span className="font-medium tabular-nums text-navy-900">
+              <span className="font-medium tabular-nums text-fg">
                 {fmt(totals[ri]!)}
               </span>
             </div>
@@ -547,7 +544,7 @@ export function LineChart({
               cy={y(v)}
               r={4}
               fill={SERIES[i]}
-              stroke="#ffffff"
+              stroke="var(--color-panel)"
               strokeWidth={2}
             />
           );
@@ -559,7 +556,7 @@ export function LineChart({
             y={e.y}
             dominantBaseline="middle"
             fontSize={11}
-            fill="#191919"
+            fill="var(--chart-ink)"
           >
             <tspan fontWeight={600}>{fmt(e.value)}</tspan>
             <tspan fill={INK_SECONDARY}> {e.label.toLowerCase()}</tspan>
@@ -569,7 +566,7 @@ export function LineChart({
       {hovered && (
         <div
           role="status"
-          className="pointer-events-none absolute top-8 z-10 rounded-lg border border-border bg-white px-3 py-2 text-xs shadow-lg"
+          className="pointer-events-none absolute top-8 z-10 rounded-lg border border-border bg-panel px-3 py-2 text-xs shadow-[var(--shadow-pop)]"
           style={{
             left: `${(x(hover!) / width) * 100}%`,
             transform:
@@ -578,7 +575,7 @@ export function LineChart({
                 : 'translateX(8px)',
           }}
         >
-          <p className="mb-1 text-slate-500">{xLabel(hovered.x)}</p>
+          <p className="mb-1 text-fg-subtle">{xLabel(hovered.x)}</p>
           {series.map((s, i) => (
             <p key={s.label} className="flex items-center gap-2">
               <span
@@ -586,10 +583,10 @@ export function LineChart({
                 className="h-0.5 w-3 rounded-full"
                 style={{ background: SERIES[i] }}
               />
-              <span className="font-semibold tabular-nums text-navy-900">
+              <span className="font-semibold tabular-nums text-fg">
                 {fmt(hovered.values[i]!)}
               </span>
-              <span className="text-slate-500">{s.label}</span>
+              <span className="text-fg-subtle">{s.label}</span>
             </p>
           ))}
         </div>

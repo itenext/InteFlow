@@ -2,7 +2,7 @@ import { useId } from 'react';
 import { cn } from '@/lib/cn';
 
 const controlClass =
-  'block w-full rounded-lg border border-border bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-royal-500 focus:outline-none focus:ring-2 focus:ring-royal-500/20 disabled:cursor-not-allowed disabled:bg-surface disabled:text-slate-500';
+  'block w-full rounded-md border border-border-strong bg-panel px-3 py-2 text-sm text-fg shadow-sm placeholder:text-fg-subtle hover:border-fg-subtle/60 focus:border-royal-500 focus:outline-none focus:ring-2 focus:ring-royal-500/25 disabled:cursor-not-allowed disabled:bg-muted disabled:text-fg-subtle';
 
 interface FieldProps {
   label: string;
@@ -16,12 +16,12 @@ export function Field({ label, hint, children }: FieldProps) {
   const hintId = hint ? `${id}-hint` : undefined;
   return (
     <div>
-      <label htmlFor={id} className="block text-sm font-medium text-navy-900">
+      <label htmlFor={id} className="block text-sm font-medium text-fg">
         {label}
       </label>
       <div className="mt-1">{children(id, hintId)}</div>
       {hint && (
-        <p id={hintId} className="mt-1 text-xs text-slate-500">
+        <p id={hintId} className="mt-1 text-xs text-fg-subtle">
           {hint}
         </p>
       )}

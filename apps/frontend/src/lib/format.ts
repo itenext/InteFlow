@@ -57,3 +57,19 @@ export function todayIn(timezone?: string | null): string {
     timeZone: timezone ?? undefined,
   }).format(new Date());
 }
+
+const AVATAR_TONES = [
+  'bg-royal-100 text-royal-800',
+  'bg-emerald-100 text-emerald-800',
+  'bg-amber-50 text-amber-800',
+  'bg-violet-100 text-violet-800',
+  'bg-sky-50 text-sky-700',
+  'bg-red-50 text-red-800',
+] as const;
+
+/** A stable colour for someone's initials, picked from their name or id. */
+export function avatarTone(seed: string): string {
+  let hash = 0;
+  for (const char of seed) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
+  return AVATAR_TONES[hash % AVATAR_TONES.length]!;
+}

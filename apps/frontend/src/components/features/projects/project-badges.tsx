@@ -12,15 +12,15 @@ const pill =
   'inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset';
 
 const STATUS_STYLES: Record<ProjectStatus, string> = {
-  PLANNED: 'bg-slate-100 text-slate-700 ring-slate-500/20',
+  PLANNED: 'bg-muted text-fg-muted ring-slate-500/20',
   ACTIVE: 'bg-royal-50 text-royal-700 ring-royal-600/20',
   ON_HOLD: 'bg-amber-50 text-amber-800 ring-amber-600/20',
   COMPLETED: 'bg-emerald-50 text-emerald-700 ring-emerald-600/20',
-  ARCHIVED: 'bg-slate-100 text-slate-500 ring-slate-400/20',
+  ARCHIVED: 'bg-muted text-fg-subtle ring-slate-400/20',
 };
 
 const PRIORITY_STYLES: Record<Priority, string> = {
-  LOW: 'text-slate-600 ring-slate-400/30',
+  LOW: 'text-fg-muted ring-slate-400/30',
   MEDIUM: 'text-sky-700 ring-sky-600/25',
   HIGH: 'text-orange-700 ring-orange-600/25',
   CRITICAL: 'bg-red-50 text-red-700 ring-red-600/25',
@@ -65,19 +65,19 @@ export function MilestoneProgress({
   total: number;
 }) {
   if (total === 0) {
-    return <p className="text-xs text-slate-500">No milestones yet</p>;
+    return <p className="text-xs text-fg-subtle">No milestones yet</p>;
   }
   const percent = Math.round((completed / total) * 100);
   return (
     <div>
-      <div className="flex justify-between text-xs text-slate-500">
+      <div className="flex justify-between text-xs text-fg-subtle">
         <span>Milestones</span>
         <span>
           {completed} of {total}
         </span>
       </div>
       <div
-        className="mt-1 h-1.5 overflow-hidden rounded-full bg-slate-100"
+        className="mt-1 h-1.5 overflow-hidden rounded-full bg-muted"
         role="progressbar"
         aria-label="Milestones completed"
         aria-valuenow={percent}
@@ -85,7 +85,7 @@ export function MilestoneProgress({
         aria-valuemax={100}
       >
         <div
-          className="h-full rounded-full bg-royal-600"
+          className="h-full rounded-full bg-primary"
           style={{ width: `${percent}%` }}
         />
       </div>

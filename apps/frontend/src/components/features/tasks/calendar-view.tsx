@@ -97,10 +97,10 @@ export function CalendarView() {
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight text-navy-900 sm:text-2xl">
+          <h1 className="text-xl font-semibold tracking-tight text-fg sm:text-2xl">
             Calendar
           </h1>
-          <p className="mt-1 text-sm text-slate-600">
+          <p className="mt-1 text-sm text-fg-muted">
             Task due dates and milestones of active projects.
           </p>
         </div>
@@ -114,7 +114,7 @@ export function CalendarView() {
             <ChevronLeft className="size-4" aria-hidden="true" />
           </Button>
           <span
-            className="w-36 text-center text-sm font-semibold text-navy-900"
+            className="w-36 text-center text-sm font-semibold text-fg"
             aria-live="polite"
           >
             {monthLabel}
@@ -146,7 +146,7 @@ export function CalendarView() {
 
       {/* Month grid (tablet and up) */}
       <Card className="hidden overflow-hidden md:block">
-        <div className="grid grid-cols-7 border-b border-border bg-surface text-center text-xs font-medium uppercase tracking-wide text-slate-500">
+        <div className="grid grid-cols-7 border-b border-border bg-surface text-center text-xs font-medium uppercase tracking-wide text-fg-subtle">
           {WEEKDAYS.map((d) => (
             <div key={d} className="py-2">
               {d}
@@ -169,10 +169,10 @@ export function CalendarView() {
                   className={cn(
                     'mb-1 flex size-6 items-center justify-center rounded-full text-xs',
                     key === today
-                      ? 'bg-royal-600 font-semibold text-white'
+                      ? 'bg-primary font-semibold text-white'
                       : inMonth(d)
-                        ? 'text-slate-700'
-                        : 'text-slate-400',
+                        ? 'text-fg-muted'
+                        : 'text-fg-subtle',
                   )}
                 >
                   {d.getUTCDate()}
@@ -184,7 +184,7 @@ export function CalendarView() {
                     </li>
                   ))}
                   {list.length > 4 && (
-                    <li className="px-1 text-[11px] text-slate-500">
+                    <li className="px-1 text-[11px] text-fg-subtle">
                       +{list.length - 4} more
                     </li>
                   )}
@@ -198,21 +198,21 @@ export function CalendarView() {
       {/* Agenda (phones) */}
       <Card className="md:hidden">
         {items !== null && monthItems.length === 0 && (
-          <p className="px-5 py-10 text-center text-sm text-slate-500">
+          <p className="px-5 py-10 text-center text-sm text-fg-subtle">
             Nothing due this month.
           </p>
         )}
         <ul className="divide-y divide-border">
           {monthItems.map((item) => (
             <li key={`${item.kind}-${item.id}`} className="space-y-1 px-4 py-3">
-              <p className="text-xs text-slate-500">{formatDay(item.date)}</p>
+              <p className="text-xs text-fg-subtle">{formatDay(item.date)}</p>
               <ItemChip item={item} />
             </li>
           ))}
         </ul>
       </Card>
       {items === null && !error && (
-        <p className="text-center text-sm text-slate-500">Loading…</p>
+        <p className="text-center text-sm text-fg-subtle">Loading…</p>
       )}
     </div>
   );

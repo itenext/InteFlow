@@ -6,7 +6,8 @@ import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader } from '@/components/ui/card';
 import { useAuth } from '@/contexts/auth-context';
-import { formatDateTime, initials } from '@/lib/format';
+import { cn } from '@/lib/cn';
+import { formatDateTime, avatarTone, initials } from '@/lib/format';
 import { errorMessage } from '@/services/api-client';
 import * as projectsApi from '@/services/projects.api';
 
@@ -62,7 +63,7 @@ export function ProjectActivity({
         </div>
       )}
       {!loading && !error && entries.length === 0 && (
-        <p className="px-5 py-10 text-center text-sm text-slate-500">
+        <p className="px-5 py-10 text-center text-sm text-fg-subtle">
           No activity yet.
         </p>
       )}
@@ -71,18 +72,21 @@ export function ProjectActivity({
           <li key={entry.id} className="flex gap-3 px-5 py-3">
             <span
               aria-hidden="true"
-              className="flex size-8 shrink-0 items-center justify-center rounded-full bg-slate-100 text-[11px] font-semibold text-slate-600"
+              className={cn(
+                'flex size-8 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold',
+                avatarTone(entry.actor?.name ?? 'InteFlow'),
+              )}
             >
               {entry.actor ? initials(entry.actor.name) : 'IF'}
             </span>
             <div className="min-w-0">
-              <p className="text-sm text-slate-700">
-                <span className="font-medium text-navy-900">
+              <p className="text-sm text-fg-muted">
+                <span className="font-medium text-fg">
                   {entry.actor?.name ?? 'InteFlow'}
                 </span>{' '}
                 {entry.summary}
               </p>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-fg-subtle">
                 <time dateTime={entry.createdAt}>
                   {formatDateTime(entry.createdAt, user?.timezone)}
                 </time>

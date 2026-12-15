@@ -9,7 +9,7 @@ const pill =
   'inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset';
 
 const STYLES: Record<TaskStatus, string> = {
-  TODO: 'bg-slate-100 text-slate-700 ring-slate-500/20',
+  TODO: 'bg-muted text-fg-muted ring-slate-500/20',
   IN_PROGRESS: 'bg-royal-50 text-royal-700 ring-royal-600/20',
   ON_HOLD: 'bg-amber-50 text-amber-800 ring-amber-600/20',
   IN_REVIEW: 'bg-violet-50 text-violet-700 ring-violet-600/20',
@@ -44,10 +44,7 @@ export function ProgressBar({
 }) {
   return (
     <div
-      className={cn(
-        'h-1.5 overflow-hidden rounded-full bg-slate-100',
-        className,
-      )}
+      className={cn('h-1.5 overflow-hidden rounded-full bg-muted', className)}
       role="progressbar"
       aria-label={label}
       aria-valuenow={value}
@@ -57,7 +54,7 @@ export function ProgressBar({
       <div
         className={cn(
           'h-full rounded-full',
-          value === 100 ? 'bg-emerald-500' : 'bg-royal-600',
+          value === 100 ? 'bg-emerald-500' : 'bg-primary',
         )}
         style={{ width: `${value}%` }}
       />
@@ -77,13 +74,13 @@ export function AssigneeProgressList({
   className?: string;
 }) {
   if (assignees.length === 0) {
-    return <span className="text-xs text-slate-400">No assignees</span>;
+    return <span className="text-xs text-fg-subtle">No assignees</span>;
   }
   return (
     <ul className={cn('space-y-1', className)}>
       {assignees.map((a) => (
         <li key={a.id} className="flex items-center gap-2 text-xs">
-          <span className="w-16 truncate text-slate-600" title={a.name}>
+          <span className="w-16 truncate text-fg-muted" title={a.name}>
             {a.name.split(' ')[0]}
           </span>
           <ProgressBar
@@ -91,7 +88,7 @@ export function AssigneeProgressList({
             label={`${a.name}'s progress`}
             className="flex-1"
           />
-          <span className="w-12 text-right text-slate-500">
+          <span className="w-12 text-right text-fg-subtle">
             {a.progressPct === null ? 'No update' : `${a.progressPct}%`}
           </span>
         </li>

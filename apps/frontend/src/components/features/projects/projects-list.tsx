@@ -16,7 +16,8 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input, Select } from '@/components/ui/field';
 import { useAuth } from '@/contexts/auth-context';
-import { formatDay } from '@/lib/format';
+import { cn } from '@/lib/cn';
+import { avatarTone, formatDay } from '@/lib/format';
 import { errorMessage } from '@/services/api-client';
 import * as projectsApi from '@/services/projects.api';
 import {
@@ -94,10 +95,10 @@ export function ProjectsList() {
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight text-navy-900 sm:text-2xl">
+          <h1 className="text-xl font-semibold tracking-tight text-fg sm:text-2xl">
             {isAdmin ? 'Projects' : 'My Projects'}
           </h1>
-          <p className="mt-1 text-sm text-slate-600">
+          <p className="mt-1 text-sm text-fg-muted">
             {isAdmin
               ? 'Every project in Intenext Solutions. Projects are private to their members.'
               : 'Projects you are a member of.'}
@@ -106,7 +107,7 @@ export function ProjectsList() {
         {isAdmin && (
           <Link
             href="/projects/new"
-            className="inline-flex items-center justify-center gap-2 rounded-lg bg-royal-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-royal-700"
+            className="inline-flex items-center justify-center gap-2 rounded-md bg-primary h-9 px-3.5 text-sm font-medium text-white transition-colors hover:bg-primary-hover"
           >
             <FolderPlus className="size-4" aria-hidden="true" />
             New project
@@ -117,7 +118,7 @@ export function ProjectsList() {
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_repeat(4,minmax(0,1fr))]">
         <div className="relative sm:col-span-2 lg:col-span-1">
           <Search
-            className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400"
+            className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-fg-subtle"
             aria-hidden="true"
           />
           <Input
@@ -187,15 +188,15 @@ export function ProjectsList() {
       {error && <Alert tone="error">{error}</Alert>}
 
       {loading && projects.length === 0 && (
-        <p className="py-10 text-center text-sm text-slate-500">Loading…</p>
+        <p className="py-10 text-center text-sm text-fg-subtle">Loading…</p>
       )}
 
       {!loading && !error && projects.length === 0 && (
         <Card className="px-6 py-12 text-center">
-          <p className="text-sm font-medium text-navy-900">
+          <p className="text-sm font-medium text-fg">
             {filtered ? 'No projects match these filters.' : 'No projects yet.'}
           </p>
-          <p className="mt-1 text-sm text-slate-500">
+          <p className="mt-1 text-sm text-fg-subtle">
             {filtered
               ? 'Try a different search or filter.'
               : isAdmin
@@ -217,7 +218,7 @@ export function ProjectsList() {
 
       {meta && meta.totalPages > 1 && (
         <div className="flex items-center justify-between text-sm">
-          <span className="text-slate-500">
+          <span className="text-fg-subtle">
             Page {meta.page} of {meta.totalPages} · {meta.total} projects
           </span>
           <div className="flex gap-2">
@@ -248,19 +249,28 @@ function ProjectCard({ project }: { project: ProjectSummary }) {
   return (
     <Link
       href={`/projects/${project.id}`}
-      className="flex h-full flex-col gap-4 rounded-[var(--radius-card)] border border-border bg-white p-5 shadow-[var(--shadow-card)] transition hover:border-royal-300 hover:shadow-md focus-visible:outline-2 focus-visible:outline-royal-500"
+      className="flex h-full flex-col gap-4 rounded-[var(--radius-card)] border border-border bg-panel p-5 shadow-[var(--shadow-card)] transition-colors hover:border-royal-300 focus-visible:outline-2 focus-visible:outline-royal-500"
     >
       <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="font-mono text-xs font-medium text-royal-700">
-            {project.key}
-          </p>
-          <h2 className="mt-0.5 truncate text-base font-semibold text-navy-900">
-            {project.name}
-          </h2>
+        <div className="flex min-w-0 items-center gap-3">
+          <span
+            aria-hidden="true"
+            className={cn(
+              'flex size-9 shrink-0 items-center justify-center rounded-lg text-sm font-bold',
+              avatarTone(project.id),
+            )}
+          >
+            {project.name.trim().charAt(0).toUpperCase()}
+          </span>
+          <div className="min-w-0">
+            <h2 className="truncate text-[15px] font-semibold text-fg">
+              {project.name}
+            </h2>
+            <p className="font-mono text-xs text-fg-subtle">{project.key}</p>
+          </div>
         </div>
         {project.archivedAt ? (
-          <span className="inline-flex items-center gap-1 text-xs text-slate-500">
+          <span className="inline-flex items-center gap-1 text-xs text-fg-subtle">
             <Archive className="size-3.5" aria-hidden="true" />
             Archived
           </span>
@@ -270,14 +280,14 @@ function ProjectCard({ project }: { project: ProjectSummary }) {
       </div>
 
       {project.description && (
-        <p className="line-clamp-2 text-sm text-slate-600">
+        <p className="line-clamp-2 text-sm text-fg-muted">
           {project.description}
         </p>
       )}
 
       <div className="mt-auto space-y-3">
         <MilestoneProgress {...project.milestones} />
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-slate-600">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-fg-muted">
           <PriorityBadge priority={project.priority} />
           <span className="inline-flex items-center gap-1">
             <Users className="size-3.5" aria-hidden="true" />
@@ -290,8 +300,8 @@ function ProjectCard({ project }: { project: ProjectSummary }) {
               : 'No target date'}
           </span>
         </div>
-        <p className="text-xs text-slate-500">
-          Owner: <span className="text-slate-700">{project.owner.name}</span>
+        <p className="text-xs text-fg-subtle">
+          Owner: <span className="text-fg-muted">{project.owner.name}</span>
         </p>
       </div>
     </Link>

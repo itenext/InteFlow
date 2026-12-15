@@ -1,9 +1,17 @@
 @import 'tailwindcss';
 
+/* Dark mode follows the `dark` class on <html> (set by the theme toggle). */
+@custom-variant dark (&:where(.dark, .dark *));
+
 /*
- * InteFlow brand tokens.
- * Primary: deep navy. Accent: royal blue. Surfaces: white + light neutral grey.
- * Use these through Tailwind classes such as bg-navy-900, text-royal-600, bg-surface.
+ * InteFlow design tokens.
+ *
+ * Use the semantic colours in components, so light and dark themes swap in
+ * one place:
+ *   bg-surface (page), bg-panel (cards, menus), bg-sidebar, bg-muted,
+ *   bg-hover, border-border, text-fg, text-fg-muted, text-fg-subtle,
+ *   bg-primary / hover:bg-primary-hover (buttons), bg-inverse + text-inverse-fg.
+ * Brand ramps: navy (identity) and royal blue (accent).
  */
 @theme {
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
@@ -31,11 +39,120 @@
   --color-royal-800: #243787;
   --color-royal-900: #23326b;
 
-  --color-surface: #f5f7fb;
-  --color-border: #e3e8f0;
+  /* Semantic colours (light theme). */
+  --color-surface: #f7f8fa;
+  --color-panel: #ffffff;
+  --color-sidebar: #f4f5f7;
+  --color-muted: #f0f2f5;
+  --color-hover: #eef0f4;
+  --color-border: #e2e5eb;
+  --color-border-strong: #cfd4dd;
+  --color-fg: #172033;
+  --color-fg-muted: #44506a;
+  --color-fg-subtle: #6b7489;
+  --color-primary: #2f4fd1;
+  --color-primary-hover: #273fa9;
+  --color-danger: #dc2626;
+  --color-danger-hover: #b91c1c;
+  --color-inverse: #172033;
+  --color-inverse-fg: #ffffff;
 
-  --radius-card: 0.75rem;
-  --shadow-card: 0 1px 2px rgb(12 26 54 / 0.06), 0 1px 3px rgb(12 26 54 / 0.04);
+  --radius-card: 0.625rem;
+  --shadow-card: 0 1px 2px rgb(23 32 51 / 0.04);
+  --shadow-pop:
+    0 8px 24px -6px rgb(23 32 51 / 0.16), 0 2px 6px rgb(23 32 51 / 0.06);
+}
+
+/* Chart colours (validated palette; see components/features/reports/charts.tsx). */
+:root {
+  color-scheme: light;
+  --series-1: #257de0;
+  --series-2: #f47230;
+  --series-3: #00b894;
+  --series-4: #f2a600;
+  --series-5: #ee7fac;
+  --chart-grid: #e7e7e7;
+  --chart-axis: #c2c2c2;
+  --chart-ink: #191919;
+  --chart-ink-2: #666666;
+}
+
+/*
+ * Dark theme. Semantic colours swap; the tinted status colours (badges,
+ * alerts) swap their light and dark ends so pale backgrounds become deep
+ * tints and dark text becomes light text.
+ */
+.dark {
+  color-scheme: dark;
+
+  --color-surface: #111318;
+  --color-panel: #181b21;
+  --color-sidebar: #14161b;
+  --color-muted: #21252d;
+  --color-hover: #232730;
+  --color-border: #2a2f39;
+  --color-border-strong: #3a414e;
+  --color-fg: #e8ebf1;
+  --color-fg-muted: #b6bdcb;
+  --color-fg-subtle: #8a93a5;
+  --color-primary: #3f63e6;
+  --color-primary-hover: #5577ee;
+  --color-danger: #dc2626;
+  --color-danger-hover: #ef4444;
+  --color-inverse: #e8ebf1;
+  --color-inverse-fg: #111318;
+
+  --shadow-card: none;
+  --shadow-pop: 0 12px 32px -8px rgb(0 0 0 / 0.6), 0 0 0 1px #2a2f39;
+
+  --color-royal-50: oklch(0.29 0.07 268);
+  --color-royal-100: oklch(0.33 0.09 268);
+  --color-royal-200: oklch(0.4 0.11 268);
+  --color-royal-300: oklch(0.5 0.14 268);
+  --color-royal-700: oklch(0.78 0.11 268);
+  --color-royal-800: oklch(0.84 0.08 268);
+  --color-royal-900: oklch(0.9 0.05 268);
+
+  --color-red-50: oklch(0.28 0.07 25);
+  --color-red-100: oklch(0.32 0.09 25);
+  --color-red-200: oklch(0.4 0.11 25);
+  --color-red-700: oklch(0.76 0.14 25);
+  --color-red-800: oklch(0.82 0.11 25);
+  --color-red-900: oklch(0.88 0.07 25);
+
+  --color-orange-50: oklch(0.29 0.06 50);
+  --color-orange-700: oklch(0.78 0.13 50);
+  --color-orange-900: oklch(0.88 0.07 50);
+
+  --color-amber-50: oklch(0.29 0.06 75);
+  --color-amber-200: oklch(0.42 0.09 75);
+  --color-amber-700: oklch(0.82 0.13 80);
+  --color-amber-800: oklch(0.85 0.11 80);
+  --color-amber-900: oklch(0.9 0.07 80);
+
+  --color-emerald-50: oklch(0.28 0.05 163);
+  --color-emerald-100: oklch(0.32 0.06 163);
+  --color-emerald-600: oklch(0.7 0.13 163);
+  --color-emerald-700: oklch(0.78 0.13 163);
+  --color-emerald-800: oklch(0.84 0.1 163);
+
+  --color-violet-50: oklch(0.29 0.07 293);
+  --color-violet-100: oklch(0.34 0.09 293);
+  --color-violet-700: oklch(0.8 0.11 293);
+  --color-violet-800: oklch(0.86 0.08 293);
+
+  --color-sky-50: oklch(0.29 0.05 237);
+  --color-sky-700: oklch(0.8 0.1 237);
+
+  --series-1: #338ced;
+  --series-2: #e76624;
+  --series-3: #00a888;
+  --series-4: #d28e05;
+  --series-5: #e24d8b;
+  --chart-grid: #2c3039;
+  --chart-axis: #4a505c;
+  --chart-ink: #efefef;
+  --chart-ink-2: #9ca3af;
 }
 
 @layer base {
@@ -44,10 +161,16 @@
   }
 
   body {
-    @apply bg-surface text-slate-800 antialiased;
+    @apply bg-surface text-[15px] text-fg antialiased sm:text-sm;
   }
 
   :focus-visible {
     @apply outline-2 outline-offset-2 outline-royal-500;
+  }
+
+  /* Quiet, thin scrollbars, as in Notion and Jira. */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-border-strong) transparent;
   }
 }

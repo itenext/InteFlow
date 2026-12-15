@@ -85,7 +85,7 @@ export function NotificationBell() {
           unread ? `Notifications, ${unread} unread` : 'Notifications'
         }
         onClick={() => setOpen((v) => !v)}
-        className="relative rounded-lg p-2 text-navy-800 hover:bg-surface"
+        className="relative rounded-lg p-2 text-fg hover:bg-hover"
       >
         <Bell className="size-5" aria-hidden="true" />
         {unread > 0 && (
@@ -98,10 +98,10 @@ export function NotificationBell() {
         <div
           role="dialog"
           aria-label="Notifications"
-          className="absolute right-0 z-40 mt-2 w-[min(24rem,calc(100vw-2rem))] overflow-hidden rounded-lg border border-border bg-white shadow-lg"
+          className="absolute right-0 z-40 mt-2 w-[min(24rem,calc(100vw-2rem))] overflow-hidden rounded-lg border border-border bg-panel shadow-[var(--shadow-pop)]"
         >
           <div className="flex items-center justify-between border-b border-border px-4 py-2.5">
-            <p className="text-sm font-semibold text-navy-900">Notifications</p>
+            <p className="text-sm font-semibold text-fg">Notifications</p>
             {unread > 0 && (
               <button
                 type="button"
@@ -115,12 +115,12 @@ export function NotificationBell() {
           <div className="max-h-96 divide-y divide-border overflow-y-auto">
             {error && <p className="px-4 py-3 text-sm text-red-700">{error}</p>}
             {items === null && !error && (
-              <p className="px-4 py-6 text-center text-sm text-slate-500">
+              <p className="px-4 py-6 text-center text-sm text-fg-subtle">
                 Loading…
               </p>
             )}
             {items?.length === 0 && (
-              <p className="px-4 py-6 text-center text-sm text-slate-500">
+              <p className="px-4 py-6 text-center text-sm text-fg-subtle">
                 You&apos;re all caught up.
               </p>
             )}
@@ -136,7 +136,7 @@ export function NotificationBell() {
           <Link
             href="/notifications"
             onClick={() => setOpen(false)}
-            className="block border-t border-border px-4 py-2.5 text-center text-sm font-medium text-royal-700 hover:bg-surface"
+            className="block border-t border-border px-4 py-2.5 text-center text-sm font-medium text-royal-700 hover:bg-hover"
           >
             See all notifications
           </Link>

@@ -87,10 +87,8 @@ export function ProjectDetailView() {
   if (notFound) {
     return (
       <div className="flex flex-col items-center gap-3 py-16 text-center">
-        <h1 className="text-lg font-semibold text-navy-900">
-          Project not found
-        </h1>
-        <p className="text-sm text-slate-500">
+        <h1 className="text-lg font-semibold text-fg">Project not found</h1>
+        <p className="text-sm text-fg-subtle">
           It does not exist, or you are not a member of it.
         </p>
         <Link href="/projects" className="text-sm font-medium text-royal-700">
@@ -101,7 +99,7 @@ export function ProjectDetailView() {
   }
   if (error) return <Alert tone="error">{error}</Alert>;
   if (!project) {
-    return <p className="py-10 text-center text-sm text-slate-500">Loading…</p>;
+    return <p className="py-10 text-center text-sm text-fg-subtle">Loading…</p>;
   }
 
   const archived = Boolean(project.archivedAt);
@@ -112,7 +110,7 @@ export function ProjectDetailView() {
       <div>
         <Link
           href="/projects"
-          className="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-navy-900"
+          className="inline-flex items-center gap-1 text-sm text-fg-subtle hover:text-fg"
         >
           <ArrowLeft className="size-4" aria-hidden="true" />
           Projects
@@ -122,7 +120,7 @@ export function ProjectDetailView() {
             <p className="font-mono text-xs font-medium text-royal-700">
               {project.key}
             </p>
-            <h1 className="mt-0.5 text-xl font-semibold tracking-tight text-navy-900 sm:text-2xl">
+            <h1 className="mt-0.5 text-xl font-semibold tracking-tight text-fg sm:text-2xl">
               {project.name}
             </h1>
             <div className="mt-2 flex flex-wrap gap-2">
@@ -135,7 +133,7 @@ export function ProjectDetailView() {
               {editable && (
                 <Link
                   href={`/projects/${project.id}/edit`}
-                  className="inline-flex items-center gap-2 rounded-lg border border-border bg-white px-4 py-2 text-sm font-medium text-navy-800 hover:bg-surface"
+                  className="inline-flex items-center gap-2 rounded-md border border-border-strong bg-panel shadow-sm h-9 px-3.5 text-sm font-medium text-fg hover:bg-hover"
                 >
                   <Pencil className="size-4" aria-hidden="true" />
                   Edit
@@ -185,7 +183,7 @@ export function ProjectDetailView() {
               '-mb-px whitespace-nowrap border-b-2 px-3 py-2 text-sm font-medium transition-colors',
               tab === t.id
                 ? 'border-royal-600 text-royal-700'
-                : 'border-transparent text-slate-500 hover:text-navy-900',
+                : 'border-transparent text-fg-subtle hover:text-fg',
             )}
           >
             {t.label}

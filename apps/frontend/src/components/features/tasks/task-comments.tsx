@@ -5,12 +5,13 @@ import type { TaskCommentView, TaskDetail } from '@inteflow/shared';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/contexts/auth-context';
-import { formatDateTime, initials } from '@/lib/format';
+import { cn } from '@/lib/cn';
+import { formatDateTime, avatarTone, initials } from '@/lib/format';
 import { errorMessage } from '@/services/api-client';
 import * as tasksApi from '@/services/tasks.api';
 
 const textareaClass =
-  'block w-full rounded-lg border border-border bg-white px-3 py-2 text-sm text-slate-900 focus:border-royal-500 focus:outline-none focus:ring-2 focus:ring-royal-500/20';
+  'block w-full rounded-md border border-border-strong bg-panel shadow-sm px-3 py-2 text-sm text-fg focus:border-royal-500 focus:outline-none focus:ring-2 focus:ring-royal-500/20';
 
 export function TaskComments({ task }: { task: TaskDetail }) {
   const { user } = useAuth();
@@ -54,10 +55,10 @@ export function TaskComments({ task }: { task: TaskDetail }) {
     <div className="space-y-4">
       {error && <Alert tone="error">{error}</Alert>}
       {comments === null && !error && (
-        <p className="py-6 text-center text-sm text-slate-500">Loading…</p>
+        <p className="py-6 text-center text-sm text-fg-subtle">Loading…</p>
       )}
       {comments?.length === 0 && (
-        <p className="py-6 text-center text-sm text-slate-500">
+        <p className="py-6 text-center text-sm text-fg-subtle">
           No comments yet.
         </p>
       )}
@@ -66,16 +67,17 @@ export function TaskComments({ task }: { task: TaskDetail }) {
           <li key={c.id} className="flex gap-3">
             <span
               aria-hidden="true"
-              className="flex size-8 shrink-0 items-center justify-center rounded-full bg-slate-100 text-[11px] font-semibold text-slate-600"
+              className={cn(
+                'flex size-8 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold',
+                avatarTone(c.author.name),
+              )}
             >
               {initials(c.author.name)}
             </span>
             <div className="min-w-0 flex-1">
               <p className="text-sm">
-                <span className="font-medium text-navy-900">
-                  {c.author.name}
-                </span>{' '}
-                <span className="text-xs text-slate-500">
+                <span className="font-medium text-fg">{c.author.name}</span>{' '}
+                <span className="text-xs text-fg-subtle">
                   {formatDateTime(c.createdAt, user?.timezone)}
                   {c.editedAt && !c.deletedAt && ' · edited'}
                 </span>
@@ -116,11 +118,11 @@ export function TaskComments({ task }: { task: TaskDetail }) {
                   </div>
                 </form>
               ) : c.deletedAt ? (
-                <p className="mt-0.5 text-sm italic text-slate-400">
+                <p className="mt-0.5 text-sm italic text-fg-subtle">
                   This comment was deleted.
                 </p>
               ) : (
-                <p className="mt-0.5 whitespace-pre-line text-sm text-slate-700">
+                <p className="mt-0.5 whitespace-pre-line text-sm text-fg-muted">
                   {c.body}
                 </p>
               )}

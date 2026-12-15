@@ -46,10 +46,10 @@ export function ProfileView() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-xl font-semibold tracking-tight text-navy-900 sm:text-2xl">
+        <h1 className="text-xl font-semibold tracking-tight text-fg sm:text-2xl">
           My profile
         </h1>
-        <p className="mt-1 text-sm text-slate-600">
+        <p className="mt-1 text-sm text-fg-muted">
           Your account details, password and notifications.
         </p>
       </div>
@@ -99,20 +99,20 @@ export function ProfileView() {
             </Field>
             <dl className="grid grid-cols-2 gap-3 rounded-lg bg-surface px-3 py-3 text-sm">
               <div>
-                <dt className="text-xs text-slate-500">Role</dt>
-                <dd className="font-medium text-navy-900">
+                <dt className="text-xs text-fg-subtle">Role</dt>
+                <dd className="font-medium text-fg">
                   {ROLE_LABELS[user.role]}
                 </dd>
               </div>
               <div>
-                <dt className="text-xs text-slate-500">Joined</dt>
-                <dd className="font-medium text-navy-900">
+                <dt className="text-xs text-fg-subtle">Joined</dt>
+                <dd className="font-medium text-fg">
                   {formatDate(user.joinedAt, user.timezone)}
                 </dd>
               </div>
               <div className="col-span-2">
-                <dt className="text-xs text-slate-500">Last sign-in</dt>
-                <dd className="font-medium text-navy-900">
+                <dt className="text-xs text-fg-subtle">Last sign-in</dt>
+                <dd className="font-medium text-fg">
                   {formatDateTime(user.lastLoginAt, user.timezone)}
                 </dd>
               </div>

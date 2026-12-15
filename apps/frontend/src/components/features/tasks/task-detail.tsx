@@ -15,7 +15,7 @@ import { Card, CardHeader } from '@/components/ui/card';
 import { Dialog } from '@/components/ui/dialog';
 import { useAuth } from '@/contexts/auth-context';
 import { cn } from '@/lib/cn';
-import { formatDate, formatDay, initials } from '@/lib/format';
+import { formatDate, formatDay, avatarTone, initials } from '@/lib/format';
 import { ApiRequestError, errorMessage } from '@/services/api-client';
 import * as projectsApi from '@/services/projects.api';
 import * as tasksApi from '@/services/tasks.api';
@@ -76,8 +76,8 @@ export function TaskDetailView() {
   if (notFound) {
     return (
       <div className="flex flex-col items-center gap-3 py-16 text-center">
-        <h1 className="text-lg font-semibold text-navy-900">Task not found</h1>
-        <p className="text-sm text-slate-500">
+        <h1 className="text-lg font-semibold text-fg">Task not found</h1>
+        <p className="text-sm text-fg-subtle">
           It does not exist, or you are not a member of its project.
         </p>
         <Link href="/projects" className="text-sm font-medium text-royal-700">
@@ -88,7 +88,7 @@ export function TaskDetailView() {
   }
   if (error) return <Alert tone="error">{error}</Alert>;
   if (!task) {
-    return <p className="py-10 text-center text-sm text-slate-500">Loading…</p>;
+    return <p className="py-10 text-center text-sm text-fg-subtle">Loading…</p>;
   }
 
   const latest = [...reviews].reverse();
@@ -103,7 +103,7 @@ export function TaskDetailView() {
       <div>
         <Link
           href={`/projects/${task.project.id}`}
-          className="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-navy-900"
+          className="inline-flex items-center gap-1 text-sm text-fg-subtle hover:text-fg"
         >
           <ArrowLeft className="size-4" aria-hidden="true" />
           {task.project.name}
@@ -111,7 +111,7 @@ export function TaskDetailView() {
         <p className="mt-2 font-mono text-xs font-medium text-royal-700">
           {task.ref}
         </p>
-        <h1 className="mt-0.5 text-xl font-semibold tracking-tight text-navy-900 sm:text-2xl">
+        <h1 className="mt-0.5 text-xl font-semibold tracking-tight text-fg sm:text-2xl">
           {task.title}
         </h1>
         <div className="mt-2 flex flex-wrap gap-2">
@@ -156,11 +156,11 @@ export function TaskDetailView() {
             <CardHeader title="Description" />
             <div className="px-5 py-4">
               {task.description ? (
-                <p className="whitespace-pre-line text-sm leading-relaxed text-slate-700">
+                <p className="whitespace-pre-line text-sm leading-relaxed text-fg-muted">
                   {task.description}
                 </p>
               ) : (
-                <p className="text-sm text-slate-500">No description.</p>
+                <p className="text-sm text-fg-subtle">No description.</p>
               )}
             </div>
           </Card>
@@ -184,7 +184,7 @@ export function TaskDetailView() {
                     '-mb-px whitespace-nowrap border-b-2 px-3 py-3 text-sm font-medium',
                     tab === t.id
                       ? 'border-royal-600 text-royal-700'
-                      : 'border-transparent text-slate-500 hover:text-navy-900',
+                      : 'border-transparent text-fg-subtle hover:text-fg',
                   )}
                 >
                   {t.label}
@@ -251,10 +251,8 @@ export function TaskDetailView() {
                 ] as [string, string][]
               ).map(([label, value]) => (
                 <div key={label} className="flex justify-between gap-4 py-2.5">
-                  <dt className="text-slate-500">{label}</dt>
-                  <dd className="text-right font-medium text-navy-900">
-                    {value}
-                  </dd>
+                  <dt className="text-fg-subtle">{label}</dt>
+                  <dd className="text-right font-medium text-fg">{value}</dd>
                 </div>
               ))}
             </dl>
@@ -320,7 +318,7 @@ function AssigneesCard({
         }
       />
       {task.assignees.length === 0 ? (
-        <p className="px-5 py-4 text-sm text-slate-500">
+        <p className="px-5 py-4 text-sm text-fg-subtle">
           Nobody is assigned yet.
         </p>
       ) : (
@@ -329,15 +327,18 @@ function AssigneesCard({
             <li key={a.id} className="flex items-center gap-3 px-5 py-3">
               <span
                 aria-hidden="true"
-                className="flex size-8 shrink-0 items-center justify-center rounded-full bg-royal-100 text-[11px] font-semibold text-royal-800"
+                className={cn(
+                  'flex size-8 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold',
+                  avatarTone(a.name),
+                )}
               >
                 {initials(a.name)}
               </span>
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-medium text-navy-900">
+                <p className="truncate text-sm font-medium text-fg">
                   {a.name}
                   {!a.isActive && (
-                    <span className="font-normal text-slate-500">
+                    <span className="font-normal text-fg-subtle">
                       {' '}
                       (deactivated)
                     </span>
@@ -345,7 +346,7 @@ function AssigneesCard({
                 </p>
                 <div className="mt-1 flex items-center gap-2">
                   <ProgressBar value={a.progressPct ?? 0} className="flex-1" />
-                  <span className="text-xs text-slate-500">
+                  <span className="text-xs text-fg-subtle">
                     {a.progressPct === null ? 'No update' : `${a.progressPct}%`}
                   </span>
                 </div>
@@ -370,7 +371,7 @@ function AssigneesCard({
           {members.map((m) => (
             <label
               key={m.id}
-              className="flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm hover:bg-surface"
+              className="flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm hover:bg-hover"
             >
               <input
                 type="checkbox"
@@ -388,7 +389,7 @@ function AssigneesCard({
             </label>
           ))}
           {members.length === 0 && !error && (
-            <p className="text-sm text-slate-500">
+            <p className="text-sm text-fg-subtle">
               No active Team Members in this project.
             </p>
           )}

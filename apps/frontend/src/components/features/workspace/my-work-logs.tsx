@@ -82,10 +82,10 @@ export function MyWorkLogs() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-xl font-semibold tracking-tight text-navy-900 sm:text-2xl">
+        <h1 className="text-xl font-semibold tracking-tight text-fg sm:text-2xl">
           My Work Logs
         </h1>
-        <p className="mt-1 text-sm text-slate-600">
+        <p className="mt-1 text-sm text-fg-muted">
           Record what you worked on each day. Logging time does not change task
           status.
           {page === 1 &&
@@ -111,10 +111,10 @@ export function MyWorkLogs() {
         <div className="p-5">
           {error && <Alert tone="error">{error}</Alert>}
           {loading && (
-            <p className="py-6 text-center text-sm text-slate-500">Loading…</p>
+            <p className="py-6 text-center text-sm text-fg-subtle">Loading…</p>
           )}
           {!loading && !error && logs.length === 0 && (
-            <p className="py-6 text-center text-sm text-slate-500">
+            <p className="py-6 text-center text-sm text-fg-subtle">
               No work logged yet.
             </p>
           )}
@@ -131,7 +131,7 @@ export function MyWorkLogs() {
           />
           {meta && meta.totalPages > 1 && (
             <div className="mt-4 flex items-center justify-between border-t border-border pt-3 text-sm">
-              <span className="text-slate-500">
+              <span className="text-fg-subtle">
                 Page {meta.page} of {meta.totalPages}
               </span>
               <div className="flex gap-2">

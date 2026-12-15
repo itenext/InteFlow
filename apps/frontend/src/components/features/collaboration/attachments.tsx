@@ -49,7 +49,7 @@ export async function downloadAttachment(id: string): Promise<void> {
 
 function FileIcon({ mimeType }: { mimeType: string }) {
   const Icon = mimeType.startsWith('image/') ? ImageIcon : FileText;
-  return <Icon className="size-4 shrink-0 text-slate-500" aria-hidden="true" />;
+  return <Icon className="size-4 shrink-0 text-fg-subtle" aria-hidden="true" />;
 }
 
 /** One file with download (and delete when allowed). */
@@ -80,7 +80,7 @@ export function AttachmentChip({
   return (
     <div
       className={cn(
-        'flex min-w-0 items-center gap-2 rounded-lg border border-border bg-white',
+        'flex min-w-0 items-center gap-2 rounded-lg border border-border bg-panel',
         compact ? 'px-2 py-1' : 'px-3 py-2',
       )}
     >
@@ -94,7 +94,7 @@ export function AttachmentChip({
       >
         {file.name}
       </button>
-      <span className="shrink-0 text-xs text-slate-500">
+      <span className="shrink-0 text-xs text-fg-subtle">
         {formatBytes(file.sizeBytes)}
       </span>
       <button
@@ -102,7 +102,7 @@ export function AttachmentChip({
         onClick={() => run(() => downloadAttachment(file.id))}
         disabled={busy}
         aria-label={`Download ${file.name}`}
-        className="rounded p-1 text-slate-500 hover:bg-surface"
+        className="rounded p-1 text-fg-subtle hover:bg-hover"
       >
         <Download className="size-4" aria-hidden="true" />
       </button>
@@ -117,7 +117,7 @@ export function AttachmentChip({
           }
           disabled={busy}
           aria-label={`Delete ${file.name}`}
-          className="rounded p-1 text-slate-500 hover:bg-red-50 hover:text-red-700"
+          className="rounded p-1 text-fg-subtle hover:bg-red-50 hover:text-red-700"
         >
           <Trash2 className="size-4" aria-hidden="true" />
         </button>
@@ -209,21 +209,21 @@ export function FilesPanel({
             <Paperclip className="size-4" aria-hidden="true" />
             Upload files
           </Button>
-          <span className="text-xs text-slate-500">
+          <span className="text-xs text-fg-subtle">
             PDF, images, Office, TXT, CSV or ZIP. Up to 25 MB each.
           </span>
         </div>
       )}
       {uploading.length > 0 && (
-        <p className="text-sm text-slate-500" role="status">
+        <p className="text-sm text-fg-subtle" role="status">
           Uploading {uploading.join(', ')}…
         </p>
       )}
       {files === null && !error && (
-        <p className="py-4 text-center text-sm text-slate-500">Loading…</p>
+        <p className="py-4 text-center text-sm text-fg-subtle">Loading…</p>
       )}
       {files?.length === 0 && uploading.length === 0 && (
-        <p className="py-4 text-center text-sm text-slate-500">{emptyText}</p>
+        <p className="py-4 text-center text-sm text-fg-subtle">{emptyText}</p>
       )}
       <ul className="space-y-2">
         {files?.map((file) => (
@@ -234,7 +234,7 @@ export function FilesPanel({
                 setFiles((list) => list?.filter((f) => f.id !== id) ?? null)
               }
             />
-            <p className="mt-0.5 pl-1 text-[11px] text-slate-500">
+            <p className="mt-0.5 pl-1 text-[11px] text-fg-subtle">
               {file.uploadedBy.name} ·{' '}
               {formatDateTime(file.createdAt, user?.timezone)}
             </p>
@@ -324,19 +324,19 @@ export function DraftFileList({
             'flex max-w-full items-center gap-2 rounded-lg border px-2 py-1 text-xs',
             f.error
               ? 'border-red-200 bg-red-50 text-red-800'
-              : 'border-border bg-surface text-slate-700',
+              : 'border-border bg-surface text-fg-muted',
           )}
         >
           <Paperclip className="size-3.5 shrink-0" aria-hidden="true" />
           <span className="truncate">{f.name}</span>
-          <span className="shrink-0 text-slate-500">
+          <span className="shrink-0 text-fg-subtle">
             {f.error ? f.error : f.id ? formatBytes(f.sizeBytes) : 'Uploading…'}
           </span>
           <button
             type="button"
             onClick={() => onRemove(f.key)}
             aria-label={`Remove ${f.name}`}
-            className="rounded p-0.5 hover:bg-white"
+            className="rounded p-0.5 hover:bg-panel"
           >
             <X className="size-3.5" aria-hidden="true" />
           </button>

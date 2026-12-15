@@ -16,7 +16,7 @@ export function SidebarNav({ items, onNavigate }: SidebarNavProps) {
   const { counts } = useUnreadCounts();
 
   return (
-    <nav aria-label="Main" className="flex flex-col gap-1">
+    <nav aria-label="Main" className="flex flex-col gap-0.5">
       {items.map((item) => {
         const Icon = item.icon;
         const available = item.stage <= CURRENT_STAGE;
@@ -30,11 +30,11 @@ export function SidebarNav({ items, onNavigate }: SidebarNavProps) {
               key={item.href}
               aria-disabled="true"
               title={`Available from Stage ${item.stage}`}
-              className="flex cursor-not-allowed items-center gap-3 rounded-lg px-3 py-2 text-sm text-navy-300/70"
+              className="flex h-8 cursor-not-allowed items-center gap-2.5 rounded-md px-2.5 text-sm text-fg-subtle/70"
             >
               <Icon className="size-4 shrink-0" aria-hidden="true" />
               <span className="flex-1 truncate">{item.label}</span>
-              <span className="rounded bg-navy-800 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-navy-300">
+              <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-fg-subtle">
                 Soon
               </span>
             </span>
@@ -48,16 +48,22 @@ export function SidebarNav({ items, onNavigate }: SidebarNavProps) {
             onClick={onNavigate}
             aria-current={active ? 'page' : undefined}
             className={cn(
-              'flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
+              'relative flex h-8 items-center gap-2.5 rounded-md px-2.5 text-sm transition-colors',
               active
-                ? 'bg-royal-600 text-white'
-                : 'text-navy-100 hover:bg-navy-800 hover:text-white',
+                ? 'bg-royal-50 font-semibold text-royal-700'
+                : 'font-medium text-fg-muted hover:bg-hover hover:text-fg',
             )}
           >
-            <Icon className="size-4 shrink-0" aria-hidden="true" />
+            <Icon
+              className={cn(
+                'size-4 shrink-0',
+                active ? 'text-royal-700' : 'text-fg-subtle',
+              )}
+              aria-hidden="true"
+            />
             <span className="flex-1 truncate">{item.label}</span>
             {item.badge && counts[item.badge] > 0 && (
-              <span className="rounded-full bg-red-600 px-1.5 text-[11px] font-semibold leading-5 text-white">
+              <span className="min-w-5 rounded-full bg-red-600 px-1.5 text-center text-[11px] font-semibold leading-5 text-white">
                 {counts[item.badge] > 99 ? '99+' : counts[item.badge]}
                 <span className="sr-only"> unread</span>
               </span>

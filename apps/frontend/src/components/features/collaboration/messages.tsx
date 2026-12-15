@@ -25,7 +25,7 @@ import { Dialog } from '@/components/ui/dialog';
 import { useAuth } from '@/contexts/auth-context';
 import { useRealtimeEvent, useUnreadCounts } from '@/contexts/realtime-context';
 import { cn } from '@/lib/cn';
-import { formatDateTime, initials } from '@/lib/format';
+import { formatDateTime, avatarTone, initials } from '@/lib/format';
 import { errorMessage } from '@/services/api-client';
 import * as api from '@/services/collaboration.api';
 import { AttachmentChip, DraftFileList, useDraftUploads } from './attachments';
@@ -84,7 +84,7 @@ export function Messages() {
   const selected = conversations?.find((c) => c.id === selectedId) ?? null;
 
   return (
-    <Card className="flex h-[calc(100dvh-13rem)] min-h-[28rem] overflow-hidden">
+    <Card className="flex h-[calc(100dvh-14rem)] lg:h-[calc(100dvh-15.5rem)] min-h-[28rem] overflow-hidden">
       {/* List */}
       <div
         className={cn(
@@ -93,7 +93,7 @@ export function Messages() {
         )}
       >
         <div className="flex items-center justify-between border-b border-border px-4 py-3">
-          <h2 className="text-sm font-semibold text-navy-900">Conversations</h2>
+          <h2 className="text-sm font-semibold text-fg">Conversations</h2>
           <Button size="sm" onClick={() => setPicking(true)}>
             <PenSquare className="size-4" aria-hidden="true" />
             New message
@@ -106,12 +106,12 @@ export function Messages() {
         )}
         <ul className="flex-1 divide-y divide-border overflow-y-auto">
           {conversations === null && !error && (
-            <li className="px-4 py-8 text-center text-sm text-slate-500">
+            <li className="px-4 py-8 text-center text-sm text-fg-subtle">
               Loading…
             </li>
           )}
           {conversations?.length === 0 && (
-            <li className="px-4 py-8 text-center text-sm text-slate-500">
+            <li className="px-4 py-8 text-center text-sm text-fg-subtle">
               No conversations yet. Start one with “New message”.
             </li>
           )}
@@ -122,7 +122,7 @@ export function Messages() {
                 onClick={() => select(c.id)}
                 aria-current={c.id === selectedId ? 'true' : undefined}
                 className={cn(
-                  'flex w-full items-start gap-3 px-4 py-3 text-left hover:bg-surface',
+                  'flex w-full items-start gap-3 px-4 py-3 text-left hover:bg-hover',
                   c.id === selectedId && 'bg-royal-50',
                 )}
               >
@@ -133,19 +133,19 @@ export function Messages() {
                       className={cn(
                         'truncate text-sm',
                         c.unreadCount
-                          ? 'font-semibold text-navy-900'
-                          : 'font-medium text-navy-800',
+                          ? 'font-semibold text-fg'
+                          : 'font-medium text-fg',
                       )}
                     >
                       {c.title}
                     </span>
                     {c.unreadCount > 0 && (
-                      <span className="shrink-0 rounded-full bg-royal-600 px-1.5 text-[11px] font-semibold leading-5 text-white">
+                      <span className="shrink-0 rounded-full bg-primary px-1.5 text-[11px] font-semibold leading-5 text-white">
                         {c.unreadCount}
                       </span>
                     )}
                   </span>
-                  <span className="mt-0.5 block truncate text-xs text-slate-500">
+                  <span className="mt-0.5 block truncate text-xs text-fg-subtle">
                     {c.lastMessage
                       ? `${c.lastMessage.senderName}: ${c.lastMessage.preview}`
                       : c.type === 'PROJECT'
@@ -175,7 +175,7 @@ export function Messages() {
             onActivity={onActivity}
           />
         ) : (
-          <div className="flex flex-1 items-center justify-center p-6 text-center text-sm text-slate-500">
+          <div className="flex flex-1 items-center justify-center p-6 text-center text-sm text-fg-subtle">
             Choose a conversation, or start a new one.
           </div>
         )}
@@ -204,7 +204,7 @@ function ConversationAvatar({
     return (
       <span
         aria-hidden="true"
-        className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-navy-900 text-white"
+        className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-royal-50 text-royal-700"
       >
         <FolderKanban className="size-4" />
       </span>
@@ -213,7 +213,10 @@ function ConversationAvatar({
   return (
     <span
       aria-hidden="true"
-      className="flex size-9 shrink-0 items-center justify-center rounded-full bg-slate-100 text-xs font-semibold text-slate-600"
+      className={cn(
+        'flex size-9 shrink-0 items-center justify-center rounded-full text-xs font-semibold',
+        avatarTone(conversation.title),
+      )}
     >
       {initials(conversation.title)}
     </span>
@@ -415,7 +418,7 @@ function Thread({
 
   if (notFound) {
     return (
-      <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center text-sm text-slate-500">
+      <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center text-sm text-fg-subtle">
         This conversation does not exist or you no longer have access.
         <Button variant="secondary" size="sm" onClick={onBack}>
           Back to conversations
@@ -431,15 +434,15 @@ function Thread({
           type="button"
           onClick={onBack}
           aria-label="Back to conversations"
-          className="-ml-1 rounded-md p-1 text-navy-800 hover:bg-surface md:hidden"
+          className="-ml-1 rounded-md p-1 text-fg hover:bg-hover md:hidden"
         >
           <ArrowLeft className="size-5" aria-hidden="true" />
         </button>
         <div className="min-w-0">
-          <h2 className="truncate text-sm font-semibold text-navy-900">
+          <h2 className="truncate text-sm font-semibold text-fg">
             {conversation?.title ?? 'Conversation'}
           </h2>
-          <p className="truncate text-xs text-slate-500">{subtitle}</p>
+          <p className="truncate text-xs text-fg-subtle">{subtitle}</p>
         </div>
       </div>
 
@@ -452,10 +455,10 @@ function Thread({
           </div>
         )}
         {messages === null && !error && (
-          <p className="py-8 text-center text-sm text-slate-500">Loading…</p>
+          <p className="py-8 text-center text-sm text-fg-subtle">Loading…</p>
         )}
         {messages?.length === 0 && (
-          <p className="py-8 text-center text-sm text-slate-500">
+          <p className="py-8 text-center text-sm text-fg-subtle">
             No messages yet. Say hello!
           </p>
         )}
@@ -469,7 +472,10 @@ function Thread({
               {!mine && (
                 <span
                   aria-hidden="true"
-                  className="mt-5 flex size-7 shrink-0 items-center justify-center rounded-full bg-slate-100 text-[10px] font-semibold text-slate-600"
+                  className={cn(
+                    'mt-5 flex size-7 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold',
+                    avatarTone(m.sender.name),
+                  )}
                 >
                   {initials(m.sender.name)}
                 </span>
@@ -480,7 +486,7 @@ function Thread({
                   mine && 'items-end text-right',
                 )}
               >
-                <p className="mb-1 text-[11px] text-slate-500">
+                <p className="mb-1 text-[11px] text-fg-subtle">
                   {mine ? 'You' : m.sender.name} ·{' '}
                   {formatDateTime(m.createdAt, user?.timezone)}
                 </p>
@@ -488,10 +494,10 @@ function Thread({
                   className={cn(
                     'inline-block rounded-2xl px-3.5 py-2 text-left text-sm',
                     m.deleted
-                      ? 'bg-slate-50 italic text-slate-400 ring-1 ring-inset ring-border'
+                      ? 'bg-muted italic text-fg-subtle ring-1 ring-inset ring-border'
                       : mine
-                        ? 'bg-royal-600 text-white'
-                        : 'bg-surface text-slate-900',
+                        ? 'bg-primary text-white'
+                        : 'bg-surface text-fg',
                   )}
                 >
                   {m.deleted ? (
@@ -518,7 +524,7 @@ function Thread({
                     <button
                       type="button"
                       onClick={() => void remove(m.id)}
-                      className="mt-1 inline-flex items-center gap-1 text-[11px] text-slate-400 opacity-100 hover:text-red-700 sm:opacity-0 sm:group-hover:opacity-100 sm:focus:opacity-100"
+                      className="mt-1 inline-flex items-center gap-1 text-[11px] text-fg-subtle opacity-100 hover:text-red-700 sm:opacity-0 sm:group-hover:opacity-100 sm:focus:opacity-100"
                     >
                       <Trash2 className="size-3" aria-hidden="true" />
                       Delete
@@ -539,7 +545,7 @@ function Thread({
           </Alert>
         )}
         {conversation && !conversation.canSend ? (
-          <p className="py-2 text-center text-sm text-slate-500">
+          <p className="py-2 text-center text-sm text-fg-subtle">
             {conversation.type === 'PROJECT'
               ? 'This project is archived, so its conversation is read-only.'
               : 'This person’s account is deactivated, so the conversation is read-only.'}
@@ -564,7 +570,7 @@ function Thread({
                 type="button"
                 onClick={() => fileInput.current?.click()}
                 aria-label="Attach files"
-                className="rounded-lg p-2 text-slate-500 hover:bg-surface hover:text-navy-900"
+                className="rounded-lg p-2 text-fg-subtle hover:bg-hover hover:text-fg"
               >
                 <Paperclip className="size-5" aria-hidden="true" />
               </button>
@@ -585,7 +591,7 @@ function Thread({
                 maxLength={MESSAGE_MAX_LENGTH}
                 placeholder="Write a message…"
                 title="Enter to send, Shift+Enter for a new line"
-                className="block max-h-40 min-h-10 flex-1 resize-y rounded-lg border border-border bg-white px-3 py-2 text-sm focus:border-royal-500 focus:outline-none focus:ring-2 focus:ring-royal-500/20"
+                className="block max-h-40 min-h-10 flex-1 resize-y rounded-lg border border-border bg-panel px-3 py-2 text-sm focus:border-royal-500 focus:outline-none focus:ring-2 focus:ring-royal-500/20"
               />
               <Button
                 type="submit"
@@ -643,10 +649,10 @@ function PeoplePicker({
     >
       {error && <Alert tone="error">{error}</Alert>}
       {people === null && !error && (
-        <p className="py-4 text-center text-sm text-slate-500">Loading…</p>
+        <p className="py-4 text-center text-sm text-fg-subtle">Loading…</p>
       )}
       {people?.length === 0 && (
-        <p className="py-4 text-center text-sm text-slate-500">
+        <p className="py-4 text-center text-sm text-fg-subtle">
           There is nobody else to message yet.
         </p>
       )}
@@ -667,24 +673,27 @@ function PeoplePicker({
                   setBusy(null);
                 }
               }}
-              className="flex w-full items-center gap-3 px-1 py-2.5 text-left hover:bg-surface disabled:opacity-60"
+              className="flex w-full items-center gap-3 px-1 py-2.5 text-left hover:bg-hover disabled:opacity-60"
             >
               <span
                 aria-hidden="true"
-                className="flex size-8 items-center justify-center rounded-full bg-slate-100 text-xs font-semibold text-slate-600"
+                className={cn(
+                  'flex size-8 items-center justify-center rounded-full text-xs font-semibold',
+                  avatarTone(p.name),
+                )}
               >
                 {initials(p.name)}
               </span>
               <span className="flex-1">
-                <span className="block text-sm font-medium text-navy-900">
+                <span className="block text-sm font-medium text-fg">
                   {p.name}
                 </span>
-                <span className="block text-xs text-slate-500">
+                <span className="block text-xs text-fg-subtle">
                   {ROLE_LABELS[p.role]}
                 </span>
               </span>
               {busy === p.id && (
-                <span className="text-xs text-slate-500">Opening…</span>
+                <span className="text-xs text-fg-subtle">Opening…</span>
               )}
             </button>
           </li>

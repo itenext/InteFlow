@@ -44,15 +44,15 @@ export function TaskBoard({
             aria-label={TASK_STATUS_LABELS[status]}
             className="flex w-72 shrink-0 flex-col rounded-[var(--radius-card)] border border-border bg-surface"
           >
-            <h2 className="flex items-center justify-between px-3 py-2.5 text-xs font-semibold uppercase tracking-wide text-slate-600">
+            <h2 className="flex items-center justify-between px-3 py-2.5 text-xs font-semibold uppercase tracking-wide text-fg-muted">
               {TASK_STATUS_LABELS[status]}
-              <span className="rounded-full bg-white px-2 py-0.5 font-medium tabular-nums text-slate-600 ring-1 ring-border">
+              <span className="rounded-full bg-panel px-2 py-0.5 font-medium tabular-nums text-fg-muted ring-1 ring-border">
                 {list.length}
               </span>
             </h2>
             <ul className="flex-1 space-y-2 px-2 pb-2">
               {list.length === 0 && (
-                <li className="px-2 py-4 text-center text-xs text-slate-400">
+                <li className="px-2 py-4 text-center text-xs text-fg-subtle">
                   No tasks
                 </li>
               )}
@@ -60,7 +60,7 @@ export function TaskBoard({
                 <li key={task.id}>
                   <Link
                     href={`/tasks/${task.id}`}
-                    className="block space-y-2 rounded-lg border border-border bg-white p-3 shadow-sm transition hover:border-royal-300"
+                    className="block space-y-2 rounded-lg border border-border bg-panel p-3 shadow-sm transition hover:border-royal-300"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <span className="font-mono text-xs text-royal-700">
@@ -68,11 +68,9 @@ export function TaskBoard({
                       </span>
                       <PriorityBadge priority={task.priority} />
                     </div>
-                    <p className="text-sm font-medium text-navy-900">
-                      {task.title}
-                    </p>
+                    <p className="text-sm font-medium text-fg">{task.title}</p>
                     {showProject && (
-                      <p className="text-xs text-slate-500">
+                      <p className="text-xs text-fg-subtle">
                         {task.project.name}
                       </p>
                     )}
@@ -81,7 +79,7 @@ export function TaskBoard({
                         className={
                           task.isOverdue
                             ? 'font-medium text-red-700'
-                            : 'text-slate-600'
+                            : 'text-fg-muted'
                         }
                       >
                         Due {formatDay(task.dueDate)}

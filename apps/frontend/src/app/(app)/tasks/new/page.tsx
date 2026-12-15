@@ -17,12 +17,12 @@ export default function NewTaskPage() {
         <div>
           <Link
             href="/tasks"
-            className="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-navy-900"
+            className="inline-flex items-center gap-1 text-sm text-fg-subtle hover:text-fg"
           >
             <ArrowLeft className="size-4" aria-hidden="true" />
             Tasks
           </Link>
-          <h1 className="mt-2 text-xl font-semibold tracking-tight text-navy-900 sm:text-2xl">
+          <h1 className="mt-2 text-xl font-semibold tracking-tight text-fg sm:text-2xl">
             New task
           </h1>
         </div>

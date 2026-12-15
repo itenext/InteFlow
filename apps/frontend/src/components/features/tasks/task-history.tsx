@@ -66,10 +66,10 @@ export function TaskHistory({
 
   if (error) return <Alert tone="error">{error}</Alert>;
   if (!entries)
-    return <p className="py-6 text-center text-sm text-slate-500">Loading…</p>;
+    return <p className="py-6 text-center text-sm text-fg-subtle">Loading…</p>;
   if (entries.length === 0) {
     return (
-      <p className="py-6 text-center text-sm text-slate-500">No history yet.</p>
+      <p className="py-6 text-center text-sm text-fg-subtle">No history yet.</p>
     );
   }
 
@@ -83,34 +83,34 @@ export function TaskHistory({
           <span
             aria-hidden="true"
             className={cn(
-              'absolute -left-[25px] top-1.5 size-2.5 rounded-full ring-4 ring-white',
-              e.kind === 'review' ? REVIEW_DOT[e.review.type] : 'bg-slate-300',
+              'absolute -left-[25px] top-1.5 size-2.5 rounded-full ring-4 ring-panel',
+              e.kind === 'review'
+                ? REVIEW_DOT[e.review.type]
+                : 'bg-border-strong',
             )}
           />
           {e.kind === 'review' ? (
             <>
               <p className="text-sm">
-                <span className="font-medium text-navy-900">
+                <span className="font-medium text-fg">
                   {TASK_REVIEW_LABELS[e.review.type]}
                 </span>{' '}
-                <span className="text-slate-600">by {e.review.actor.name}</span>
+                <span className="text-fg-muted">by {e.review.actor.name}</span>
               </p>
               {e.review.note && (
-                <p className="mt-1 whitespace-pre-line rounded-lg bg-surface px-3 py-2 text-sm text-slate-700">
+                <p className="mt-1 whitespace-pre-line rounded-lg bg-surface px-3 py-2 text-sm text-fg-muted">
                   {e.review.note}
                 </p>
               )}
             </>
           ) : (
-            <p className="text-sm text-slate-700">
+            <p className="text-sm text-fg-muted">
               {e.item.actor.name}{' '}
               {e.item.action === 'ADDED' ? 'assigned' : 'unassigned'}{' '}
-              <span className="font-medium text-navy-900">
-                {e.item.user.name}
-              </span>
+              <span className="font-medium text-fg">{e.item.user.name}</span>
             </p>
           )}
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-fg-subtle">
             {formatDateTime(e.at, user?.timezone)}
           </p>
         </li>

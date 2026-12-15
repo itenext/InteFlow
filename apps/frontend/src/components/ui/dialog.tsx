@@ -38,27 +38,24 @@ export function Dialog({
         onClose();
       }}
       aria-labelledby="dialog-title"
-      className="m-auto w-[calc(100%-2rem)] max-w-md rounded-[var(--radius-card)] border border-border bg-white p-0 shadow-xl backdrop:bg-navy-950/50"
+      className="m-auto w-[calc(100%-2rem)] max-w-md rounded-[var(--radius-card)] border border-border bg-panel p-0 shadow-[var(--shadow-pop)] backdrop:bg-black/50"
     >
       {open && (
         <div className="p-6">
           <div className="mb-4 flex items-start justify-between gap-4">
             <div>
-              <h2
-                id="dialog-title"
-                className="text-base font-semibold text-navy-900"
-              >
+              <h2 id="dialog-title" className="text-base font-semibold text-fg">
                 {title}
               </h2>
               {description && (
-                <p className="mt-1 text-sm text-slate-500">{description}</p>
+                <p className="mt-1 text-sm text-fg-subtle">{description}</p>
               )}
             </div>
             <button
               type="button"
               onClick={onClose}
               aria-label="Close"
-              className="rounded-md p-1 text-slate-500 hover:bg-surface"
+              className="rounded-md p-1 text-fg-subtle hover:bg-hover"
             >
               <X className="size-4" aria-hidden="true" />
             </button>

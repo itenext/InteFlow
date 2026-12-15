@@ -29,7 +29,7 @@ export function SystemStatusCard() {
             type="button"
             onClick={refresh}
             disabled={loading}
-            className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-border px-2.5 py-1.5 text-xs font-medium text-navy-800 hover:bg-surface disabled:opacity-60"
+            className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-border px-2.5 py-1.5 text-xs font-medium text-fg hover:bg-hover disabled:opacity-60"
           >
             <RefreshCw
               className={cn('size-3.5', loading && 'animate-spin')}
@@ -73,7 +73,7 @@ export function SystemStatusCard() {
           }
         />
       </dl>
-      <p className="border-t border-border px-5 py-3 text-xs text-slate-500">
+      <p className="border-t border-border px-5 py-3 text-xs text-fg-subtle">
         {checkedAt
           ? `Last checked at ${checkedAt.toLocaleTimeString()}`
           : 'Checking…'}
@@ -97,13 +97,13 @@ function StatusRow({
 }) {
   return (
     <div className="flex items-start gap-3 px-5 py-4">
-      <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-navy-50 text-navy-700">
+      <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-fg-muted">
         {icon}
       </span>
       <div className="min-w-0 flex-1">
-        <dt className="text-sm font-medium text-navy-900">{label}</dt>
+        <dt className="text-sm font-medium text-fg">{label}</dt>
         {detail && (
-          <dd className="mt-0.5 break-words text-xs text-slate-500">
+          <dd className="mt-0.5 break-words text-xs text-fg-subtle">
             {detail}
           </dd>
         )}

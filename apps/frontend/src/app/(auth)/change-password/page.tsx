@@ -28,16 +28,16 @@ export default function ChangePasswordPage() {
     <main className="flex min-h-screen items-center justify-center bg-surface px-4 py-12">
       <div className="w-full max-w-sm">
         <Brand showTagline size="lg" className="mb-8 justify-center" />
-        <div className="rounded-[var(--radius-card)] border border-border bg-white p-6 shadow-[var(--shadow-card)] sm:p-8">
+        <div className="rounded-[var(--radius-card)] border border-border bg-panel p-6 shadow-[var(--shadow-card)] sm:p-8">
           <div className="mb-5 flex items-center gap-3">
             <span className="flex size-9 items-center justify-center rounded-lg bg-royal-50 text-royal-700">
               <KeyRound className="size-4" aria-hidden="true" />
             </span>
             <div>
-              <h1 className="text-lg font-semibold text-navy-900">
+              <h1 className="text-lg font-semibold text-fg">
                 Choose your password
               </h1>
-              <p className="text-sm text-slate-500">
+              <p className="text-sm text-fg-subtle">
                 Welcome, {user.name}. Replace your temporary password to
                 continue.
               </p>
@@ -50,7 +50,7 @@ export default function ChangePasswordPage() {
           <button
             type="button"
             onClick={() => logout().then(() => router.replace('/login'))}
-            className="mt-4 text-xs text-slate-500 underline hover:text-navy-800"
+            className="mt-4 text-xs text-fg-subtle underline hover:text-fg"
           >
             Sign out
           </button>

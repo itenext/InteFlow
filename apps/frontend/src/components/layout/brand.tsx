@@ -4,59 +4,65 @@ import markInverted from '@/assets/brand/mark-inverted.png';
 import { cn } from '@/lib/cn';
 
 interface BrandProps {
-  /** Light text for dark backgrounds (sidebar). */
-  inverted?: boolean;
   showTagline?: boolean;
   /** Larger logo for the sign-in pages. */
   size?: 'md' | 'lg';
+  /** Wordmark only, without the second line (sidebar and top bar). */
+  compact?: boolean;
   className?: string;
 }
 
 /**
  * The InteFlow logo: the flow mark (recoloured to the app's navy and
- * royal blue) with the two-tone wordmark, as in the original artwork.
+ * royal blue, with a lighter version for the dark theme) and the two-tone
+ * wordmark, as in the original artwork.
  */
 export function Brand({
-  inverted,
   showTagline,
   size = 'md',
+  compact,
   className,
 }: BrandProps) {
   const large = size === 'lg';
+  const px = large ? 56 : compact ? 30 : 40;
+  const markClass = large ? 'size-14' : compact ? 'size-[30px]' : 'size-10';
   return (
-    <div className={cn('flex items-center gap-3', className)}>
+    <div className={cn('flex items-center gap-2.5', className)}>
       <Image
-        src={inverted ? markInverted : mark}
+        src={mark}
         alt=""
-        width={large ? 56 : 40}
-        height={large ? 56 : 40}
+        width={px}
+        height={px}
         priority
-        className={cn('shrink-0', large ? 'size-14' : 'size-10')}
+        className={cn('shrink-0 dark:hidden', markClass)}
+      />
+      <Image
+        src={markInverted}
+        alt=""
+        width={px}
+        height={px}
+        priority
+        className={cn('hidden shrink-0 dark:block', markClass)}
       />
       <span className="flex flex-col leading-tight">
         <span
           className={cn(
             'font-bold tracking-tight',
-            large ? 'text-2xl' : 'text-lg',
+            large ? 'text-2xl' : compact ? 'text-[17px]' : 'text-lg',
           )}
         >
-          <span className={inverted ? 'text-white' : 'text-navy-900'}>
-            Inte
-          </span>
-          <span className={inverted ? 'text-royal-300' : 'text-royal-600'}>
-            Flow
-          </span>
+          <span className="text-fg">Inte</span>
+          <span className="text-royal-600 dark:text-royal-400">Flow</span>
         </span>
-        <span
-          className={cn(
-            large ? 'text-xs' : 'text-[11px]',
-            inverted ? 'text-navy-200' : 'text-slate-500',
-          )}
-        >
-          {showTagline
-            ? 'One Team. Every Project. Complete Workflow.'
-            : 'by Intenext Solutions'}
-        </span>
+        {!compact && (
+          <span
+            className={cn('text-fg-subtle', large ? 'text-xs' : 'text-[11px]')}
+          >
+            {showTagline
+              ? 'One Team. Every Project. Complete Workflow.'
+              : 'by Intenext Solutions'}
+          </span>
+        )}
       </span>
     </div>
   );

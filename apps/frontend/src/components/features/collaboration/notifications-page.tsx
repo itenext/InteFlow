@@ -76,10 +76,8 @@ export function NotificationsPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold text-navy-900">
-            Notifications
-          </h1>
-          <p className="mt-1 text-sm text-slate-500">
+          <h1 className="text-2xl font-semibold text-fg">Notifications</h1>
+          <p className="mt-1 text-sm text-fg-subtle">
             Task, project and announcement updates for you. Kept for{' '}
             {NOTIFICATION_RETENTION_DAYS} days.
           </p>
@@ -110,8 +108,8 @@ export function NotificationsPage() {
             className={cn(
               'rounded-full px-3 py-1.5 text-sm font-medium',
               unreadOnly === f.value
-                ? 'bg-navy-900 text-white'
-                : 'bg-white text-slate-600 ring-1 ring-inset ring-border hover:bg-surface',
+                ? 'bg-inverse text-inverse-fg'
+                : 'bg-panel text-fg-muted ring-1 ring-inset ring-border hover:bg-hover',
             )}
           >
             {f.label}
@@ -122,12 +120,12 @@ export function NotificationsPage() {
       {error && <Alert tone="error">{error}</Alert>}
       <Card className="divide-y divide-border overflow-hidden">
         {items === null && !error && (
-          <p className="px-4 py-10 text-center text-sm text-slate-500">
+          <p className="px-4 py-10 text-center text-sm text-fg-subtle">
             Loading…
           </p>
         )}
         {items?.length === 0 && (
-          <p className="px-4 py-10 text-center text-sm text-slate-500">
+          <p className="px-4 py-10 text-center text-sm text-fg-subtle">
             {unreadOnly ? 'No unread notifications.' : 'No notifications yet.'}
           </p>
         )}
@@ -150,7 +148,7 @@ export function NotificationsPage() {
           >
             Previous
           </Button>
-          <span className="text-sm text-slate-500">
+          <span className="text-sm text-fg-subtle">
             Page {page} of {totalPages}
           </span>
           <Button

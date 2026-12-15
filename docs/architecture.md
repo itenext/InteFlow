@@ -88,3 +88,9 @@ src/hooks/           React hooks (useHealth)
 src/services/        API client + one file per API module
 src/lib/             small helpers
 ```
+
+## Look and theme
+
+- Design tokens live in `apps/frontend/src/app/globals.css`. Components use semantic colours (`bg-surface`, `bg-panel`, `bg-sidebar`, `bg-muted`, `bg-hover`, `border-border`, `text-fg`, `text-fg-muted`, `text-fg-subtle`, `bg-primary`) rather than raw greys, so light and dark themes swap in one place.
+- Dark theme: the `dark` class on `<html>`, set before paint by a small inline script (`lib/theme.ts`) from the browser's saved choice or the system setting. The toggle is in the top bar (`components/layout/theme-toggle.tsx`). Tinted status colours (badges, alerts) are re-stepped for dark in the same file.
+- Chart colours are CSS variables (`--series-1` … `--series-5`, grid, axis, ink) with validated light and dark steps.

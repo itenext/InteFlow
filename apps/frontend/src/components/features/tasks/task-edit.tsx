@@ -27,12 +27,12 @@ export function TaskEditView() {
       <div>
         <Link
           href={`/tasks/${id}`}
-          className="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-navy-900"
+          className="inline-flex items-center gap-1 text-sm text-fg-subtle hover:text-fg"
         >
           <ArrowLeft className="size-4" aria-hidden="true" />
           Back to task
         </Link>
-        <h1 className="mt-2 text-xl font-semibold tracking-tight text-navy-900 sm:text-2xl">
+        <h1 className="mt-2 text-xl font-semibold tracking-tight text-fg sm:text-2xl">
           Edit {task ? task.ref : 'task'}
         </h1>
       </div>
@@ -45,7 +45,7 @@ export function TaskEditView() {
       )}
       {task?.allowedActions.includes('edit') && <TaskForm task={task} />}
       {!task && !error && (
-        <p className="py-10 text-center text-sm text-slate-500">Loading…</p>
+        <p className="py-10 text-center text-sm text-fg-subtle">Loading…</p>
       )}
     </div>
   );

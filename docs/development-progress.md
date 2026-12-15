@@ -31,6 +31,11 @@ Hosting and the domain are on hold (your decision): InteFlow runs on one PC firs
 
 - Logo: the InteFlow mark from your artwork, recoloured to the app's navy and royal blue (a lighter version for the dark sidebar), with the two-tone "InteFlow" wordmark. Shown on the sign-in and change-password pages, the sidebar and the mobile header, and used as the browser tab and home-screen icon. The tagline stays "One Team. Every Project. Complete Workflow." (your choice).
 
+- New look (Notion / Jira style, InteFlow's own branding): light sidebar with grouped navigation, compact controls, quieter borders and shadows, coloured icons on dashboard numbers, coloured project and people avatars.
+- Dark theme: Light, Dark or System (default, follows the computer's setting) from the sun/moon button in the top bar; remembered per browser; no light flash on load. A lighter logo is used in dark mode, and charts switch to their validated dark colours.
+- Design tokens in `apps/frontend/src/app/globals.css`: use the semantic colours (`bg-panel`, `text-fg`, `text-fg-muted`, `border-border`, `bg-primary`, ...) so both themes stay correct.
+- Fixed: Communication sent requests in a loop while a conversation was open, which ended in "too many requests" errors.
+
 ### Still to do in Stage 8
 
 - Hosting, domain, email and file storage provider (on hold until you decide).

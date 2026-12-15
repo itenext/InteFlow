@@ -21,7 +21,7 @@ import * as tasksApi from '@/services/tasks.api';
 
 const PRIORITIES: Priority[] = ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'];
 const textareaClass =
-  'block w-full rounded-lg border border-border bg-white px-3 py-2 text-sm text-slate-900 focus:border-royal-500 focus:outline-none focus:ring-2 focus:ring-royal-500/20';
+  'block w-full rounded-md border border-border-strong bg-panel shadow-sm px-3 py-2 text-sm text-fg focus:border-royal-500 focus:outline-none focus:ring-2 focus:ring-royal-500/20';
 
 /** Create a task (Admin), or edit one (`task` given). */
 export function TaskForm({
@@ -243,18 +243,16 @@ export function TaskForm({
 
         {!editing && (
           <fieldset>
-            <legend className="text-sm font-medium text-navy-900">
-              Assignees
-            </legend>
-            <p className="mt-0.5 text-xs text-slate-500">
+            <legend className="text-sm font-medium text-fg">Assignees</legend>
+            <p className="mt-0.5 text-xs text-fg-subtle">
               Team Members of the project. One task can have several assignees.
             </p>
             {!projectId ? (
-              <p className="mt-2 text-sm text-slate-500">
+              <p className="mt-2 text-sm text-fg-subtle">
                 Choose a project first.
               </p>
             ) : members.length === 0 ? (
-              <p className="mt-2 text-sm text-slate-500">
+              <p className="mt-2 text-sm text-fg-subtle">
                 This project has no active Team Members yet. Add members on the
                 project page.
               </p>
@@ -263,7 +261,7 @@ export function TaskForm({
                 {members.map((m) => (
                   <label
                     key={m.id}
-                    className="flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm hover:bg-surface"
+                    className="flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm hover:bg-hover"
                   >
                     <input
                       type="checkbox"
@@ -280,7 +278,7 @@ export function TaskForm({
                     <span className="min-w-0">
                       <span className="block truncate">{m.name}</span>
                       {m.email && (
-                        <span className="block truncate text-xs text-slate-500">
+                        <span className="block truncate text-xs text-fg-subtle">
                           {m.email}
                         </span>
                       )}
@@ -295,7 +293,7 @@ export function TaskForm({
         <div className="flex justify-end gap-2 border-t border-border pt-4">
           <Link
             href={task ? `/tasks/${task.id}` : '/tasks'}
-            className="inline-flex items-center rounded-lg border border-border bg-white px-4 py-2 text-sm font-medium text-navy-800 hover:bg-surface"
+            className="inline-flex items-center rounded-md border border-border-strong bg-panel shadow-sm h-9 px-3.5 text-sm font-medium text-fg hover:bg-hover"
           >
             Cancel
           </Link>
