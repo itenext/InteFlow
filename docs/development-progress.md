@@ -36,6 +36,8 @@ Hosting and the domain are on hold (your decision): InteFlow runs on one PC firs
 - Design tokens in `apps/frontend/src/app/globals.css`: use the semantic colours (`bg-panel`, `text-fg`, `text-fg-muted`, `border-border`, `bg-primary`, ...) so both themes stay correct.
 - Fixed: Communication sent requests in a loop while a conversation was open, which ended in "too many requests" errors.
 
+- Polish pass for a calmer, more professional feel (Linear / Notion style): content on an inset panel beside the sidebar, the current page named in the top bar, neutral sidebar selection, one accent colour, a single-strip summary of dashboard numbers with monochrome icons, consistent 24 px page titles, quieter table headers with row hover, squarer badges, 32 px buttons and fields, and proper empty states. The development roadmap card left the dashboard, and System status moved to Settings (Admin).
+
 ### Still to do in Stage 8
 
 - Hosting, domain, email and file storage provider (on hold until you decide).

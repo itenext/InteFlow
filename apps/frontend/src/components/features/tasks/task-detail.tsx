@@ -111,7 +111,7 @@ export function TaskDetailView() {
         <p className="mt-2 font-mono text-xs font-medium text-royal-700">
           {task.ref}
         </p>
-        <h1 className="mt-0.5 text-xl font-semibold tracking-tight text-fg sm:text-2xl">
+        <h1 className="mt-0.5 text-2xl font-semibold tracking-tight text-fg">
           {task.title}
         </h1>
         <div className="mt-2 flex flex-wrap gap-2">

@@ -40,9 +40,9 @@
   --color-royal-900: #23326b;
 
   /* Semantic colours (light theme). */
-  --color-surface: #f7f8fa;
+  --color-surface: #fbfbfc;
   --color-panel: #ffffff;
-  --color-sidebar: #f4f5f7;
+  --color-sidebar: #f3f4f6;
   --color-muted: #f0f2f5;
   --color-hover: #eef0f4;
   --color-border: #e2e5eb;
@@ -57,7 +57,7 @@
   --color-inverse: #172033;
   --color-inverse-fg: #ffffff;
 
-  --radius-card: 0.625rem;
+  --radius-card: 0.5rem;
   --shadow-card: 0 1px 2px rgb(23 32 51 / 0.04);
   --shadow-pop:
     0 8px 24px -6px rgb(23 32 51 / 0.16), 0 2px 6px rgb(23 32 51 / 0.06);
@@ -85,9 +85,9 @@
 .dark {
   color-scheme: dark;
 
-  --color-surface: #111318;
+  --color-surface: #131519;
   --color-panel: #181b21;
-  --color-sidebar: #14161b;
+  --color-sidebar: #0e1013;
   --color-muted: #21252d;
   --color-hover: #232730;
   --color-border: #2a2f39;
@@ -160,8 +160,23 @@
     -webkit-tap-highlight-color: transparent;
   }
 
+  html {
+    /* Inter's open digits and straight-sided letters read crisper at UI sizes. */
+    font-feature-settings: 'cv11', 'ss01', 'ss03';
+  }
+
   body {
     @apply bg-surface text-[15px] text-fg antialiased sm:text-sm;
+  }
+
+  h1,
+  h2,
+  h3 {
+    letter-spacing: -0.011em;
+  }
+
+  ::selection {
+    background: color-mix(in oklab, var(--color-royal-500) 25%, transparent);
   }
 
   :focus-visible {

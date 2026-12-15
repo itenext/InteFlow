@@ -152,33 +152,36 @@ export function TeamManager() {
         <Button
           variant="secondary"
           size="sm"
+          title="Edit"
           onClick={() => setDialog({ kind: 'edit', user })}
         >
           <Pencil className="size-3.5" aria-hidden="true" />
-          Edit
+          <span className="md:max-2xl:sr-only">Edit</span>
         </Button>
         {user.isActive ? (
           <>
             <Button
               variant="secondary"
               size="sm"
+              title="Reset password"
               onClick={() =>
                 setDialog({ kind: 'confirm', action: 'reset', user })
               }
             >
               <KeyRound className="size-3.5" aria-hidden="true" />
-              Reset password
+              <span className="md:max-2xl:sr-only">Reset password</span>
             </Button>
             <Button
               variant="secondary"
               size="sm"
               className="text-red-700"
+              title="Deactivate"
               onClick={() =>
                 setDialog({ kind: 'confirm', action: 'deactivate', user })
               }
             >
               <UserX className="size-3.5" aria-hidden="true" />
-              Deactivate
+              <span className="md:max-2xl:sr-only">Deactivate</span>
             </Button>
           </>
         ) : (
@@ -187,14 +190,16 @@ export function TeamManager() {
             size="sm"
             disabled={limitReached}
             title={
-              limitReached ? 'The active-account limit is reached' : undefined
+              limitReached
+                ? 'The active-account limit is reached'
+                : 'Reactivate'
             }
             onClick={() =>
               setDialog({ kind: 'confirm', action: 'reactivate', user })
             }
           >
             <UserCheck className="size-3.5" aria-hidden="true" />
-            Reactivate
+            <span className="md:max-2xl:sr-only">Reactivate</span>
           </Button>
         )}
       </div>
@@ -205,7 +210,7 @@ export function TeamManager() {
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight text-fg sm:text-2xl">
+          <h1 className="text-2xl font-semibold tracking-tight text-fg">
             Team
           </h1>
           <p className="mt-1 text-sm text-fg-muted">
@@ -272,7 +277,7 @@ export function TeamManager() {
         {/* Desktop table */}
         <div className="hidden overflow-x-auto md:block">
           <table className="w-full text-left text-sm">
-            <thead className="border-b border-border bg-surface text-xs uppercase tracking-wide text-fg-subtle">
+            <thead className="border-b border-border text-xs font-medium text-fg-subtle">
               <tr>
                 <th className="px-5 py-3 font-medium">Name</th>
                 <th className="px-5 py-3 font-medium">Role</th>
@@ -284,7 +289,7 @@ export function TeamManager() {
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-border">
+            <tbody className="divide-y divide-border [&>tr]:transition-colors [&>tr:hover]:bg-hover/50">
               {users.map((user) => (
                 <tr key={user.id} className="align-middle">
                   <td className="px-5 py-3">

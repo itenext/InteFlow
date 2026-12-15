@@ -301,7 +301,7 @@ function MilestoneForm({
             maxLength={2000}
             value={description}
             onChange={(e) => setDescription(e.target.value)}
-            className="block w-full rounded-md border border-border-strong bg-panel shadow-sm px-3 py-2 text-sm text-fg focus:border-royal-500 focus:outline-none focus:ring-2 focus:ring-royal-500/20"
+            className="block w-full rounded-md border border-border-strong bg-panel shadow-sm px-3 py-1.5 text-sm text-fg focus:border-royal-500 focus:outline-none focus:ring-2 focus:ring-royal-500/20"
           />
         )}
       </Field>

@@ -274,7 +274,7 @@ export function ProjectProgressTable({
                 <th className="px-5 py-2 font-medium">Target</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-border">
+            <tbody className="divide-y divide-border [&>tr]:transition-colors [&>tr:hover]:bg-hover/50">
               {rows.map((r) => (
                 <tr key={r.project.id}>
                   <td className="px-5 py-2.5">
@@ -362,7 +362,7 @@ export function TaskReportTable({ rows }: { rows: ReportTaskRow[] }) {
             <th className="px-5 py-2 font-medium">Completed</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-border">
+        <tbody className="divide-y divide-border [&>tr]:transition-colors [&>tr:hover]:bg-hover/50">
           {rows.map((t) => (
             <tr key={t.id}>
               <td className="px-5 py-2.5">
@@ -779,7 +779,7 @@ export function ReportsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-xl font-semibold text-fg">
+        <h1 className="text-2xl font-semibold tracking-tight text-fg">
           Reports &amp; Analytics
         </h1>
         <p className="mt-1 text-sm text-fg-muted">

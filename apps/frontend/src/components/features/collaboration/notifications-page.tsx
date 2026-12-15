@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { BellOff } from 'lucide-react';
 import {
   NOTIFICATION_RETENTION_DAYS,
   notificationHref,
@@ -16,6 +17,7 @@ import { cn } from '@/lib/cn';
 import { errorMessage } from '@/services/api-client';
 import * as api from '@/services/collaboration.api';
 import { NotificationItem } from './notification-item';
+import { EmptyState } from '@/components/ui/empty-state';
 
 const PAGE_SIZE = 20;
 
@@ -76,7 +78,9 @@ export function NotificationsPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold text-fg">Notifications</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-fg">
+            Notifications
+          </h1>
           <p className="mt-1 text-sm text-fg-subtle">
             Task, project and announcement updates for you. Kept for{' '}
             {NOTIFICATION_RETENTION_DAYS} days.
@@ -125,9 +129,11 @@ export function NotificationsPage() {
           </p>
         )}
         {items?.length === 0 && (
-          <p className="px-4 py-10 text-center text-sm text-fg-subtle">
-            {unreadOnly ? 'No unread notifications.' : 'No notifications yet.'}
-          </p>
+          <EmptyState
+            icon={BellOff}
+            title={unreadOnly ? "You're all caught up" : 'No notifications yet'}
+            description="Task updates, reviews, messages and reminders appear here."
+          />
         )}
         {items?.map((n) => (
           <NotificationItem

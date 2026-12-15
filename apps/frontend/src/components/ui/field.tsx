@@ -2,7 +2,7 @@ import { useId } from 'react';
 import { cn } from '@/lib/cn';
 
 const controlClass =
-  'block w-full rounded-md border border-border-strong bg-panel px-3 py-2 text-sm text-fg shadow-sm placeholder:text-fg-subtle hover:border-fg-subtle/60 focus:border-royal-500 focus:outline-none focus:ring-2 focus:ring-royal-500/25 disabled:cursor-not-allowed disabled:bg-muted disabled:text-fg-subtle';
+  'block w-full rounded-md border border-border-strong bg-panel px-3 py-1.5 text-sm text-fg shadow-sm placeholder:text-fg-subtle hover:border-fg-subtle/60 focus:border-royal-500 focus:outline-none focus:ring-2 focus:ring-royal-500/25 disabled:cursor-not-allowed disabled:bg-muted disabled:text-fg-subtle';
 
 interface FieldProps {
   label: string;

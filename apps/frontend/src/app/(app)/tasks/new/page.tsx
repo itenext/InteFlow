@@ -22,7 +22,7 @@ export default function NewTaskPage() {
             <ArrowLeft className="size-4" aria-hidden="true" />
             Tasks
           </Link>
-          <h1 className="mt-2 text-xl font-semibold tracking-tight text-fg sm:text-2xl">
+          <h1 className="mt-2 text-2xl font-semibold tracking-tight text-fg">
             New task
           </h1>
         </div>

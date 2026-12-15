@@ -32,7 +32,7 @@ export function ProjectEditView() {
           <ArrowLeft className="size-4" aria-hidden="true" />
           Back to project
         </Link>
-        <h1 className="mt-2 text-xl font-semibold tracking-tight text-fg sm:text-2xl">
+        <h1 className="mt-2 text-2xl font-semibold tracking-tight text-fg">
           Edit project
         </h1>
       </div>

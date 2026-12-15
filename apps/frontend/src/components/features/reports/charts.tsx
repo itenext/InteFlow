@@ -197,7 +197,7 @@ export function DataTable({
             ))}
           </tr>
         </thead>
-        <tbody className="divide-y divide-border">
+        <tbody className="divide-y divide-border [&>tr]:transition-colors [&>tr:hover]:bg-hover/50">
           {rows.map((row, r) => (
             <tr key={keys?.[r] ?? r}>
               {row.map((cell, i) => (
