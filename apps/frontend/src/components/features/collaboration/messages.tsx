@@ -74,6 +74,13 @@ export function Messages() {
     [params, pathname, router],
   );
 
+  // Stable, so opening a conversation does not re-run its loading effect
+  // on every list refresh (that loop caused "too many requests").
+  const onActivity = useCallback(() => {
+    void loadList();
+    refreshCounts();
+  }, [loadList, refreshCounts]);
+
   const selected = conversations?.find((c) => c.id === selectedId) ?? null;
 
   return (
@@ -165,10 +172,7 @@ export function Messages() {
             conversationId={selectedId}
             summary={selected}
             onBack={() => select(null)}
-            onActivity={() => {
-              void loadList();
-              refreshCounts();
-            }}
+            onActivity={onActivity}
           />
         ) : (
           <div className="flex flex-1 items-center justify-center p-6 text-center text-sm text-slate-500">
@@ -242,13 +246,20 @@ function Thread({
   const bottom = useRef<HTMLDivElement>(null);
   const stickToBottom = useRef(true);
 
+  // The latest callback, read when needed: the loading effect below must
+  // depend only on the conversation id.
+  const onActivityRef = useRef(onActivity);
+  useEffect(() => {
+    onActivityRef.current = onActivity;
+  }, [onActivity]);
+
   const markRead = useCallback(() => {
     if (document.visibilityState !== 'visible') return;
     api
       .markConversationRead(conversationId)
-      .then(onActivity)
+      .then(() => onActivityRef.current())
       .catch(() => undefined);
-  }, [conversationId, onActivity]);
+  }, [conversationId]);
 
   useEffect(() => {
     let active = true;
