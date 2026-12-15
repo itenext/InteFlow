@@ -204,7 +204,7 @@ function ConversationAvatar({
     return (
       <span
         aria-hidden="true"
-        className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-royal-50 text-royal-700"
+        className="flex size-9 shrink-0 items-center justify-center rounded-md border border-border bg-surface text-fg-subtle"
       >
         <FolderKanban className="size-4" />
       </span>

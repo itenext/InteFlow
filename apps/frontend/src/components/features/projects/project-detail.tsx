@@ -120,7 +120,7 @@ export function ProjectDetailView() {
             <p className="font-mono text-xs font-medium text-royal-700">
               {project.key}
             </p>
-            <h1 className="mt-0.5 text-xl font-semibold tracking-tight text-fg sm:text-2xl">
+            <h1 className="mt-0.5 text-2xl font-semibold tracking-tight text-fg">
               {project.name}
             </h1>
             <div className="mt-2 flex flex-wrap gap-2">
@@ -133,7 +133,7 @@ export function ProjectDetailView() {
               {editable && (
                 <Link
                   href={`/projects/${project.id}/edit`}
-                  className="inline-flex items-center gap-2 rounded-md border border-border-strong bg-panel shadow-sm h-9 px-3.5 text-sm font-medium text-fg hover:bg-hover"
+                  className="inline-flex items-center gap-2 rounded-md border border-border-strong bg-panel shadow-sm h-8 px-3 text-sm font-medium text-fg hover:bg-hover"
                 >
                   <Pencil className="size-4" aria-hidden="true" />
                   Edit

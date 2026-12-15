@@ -182,7 +182,7 @@ export function TaskActions({
         {can('edit') && (
           <Link
             href={`/tasks/${task.id}/edit`}
-            className="inline-flex items-center gap-2 rounded-md border border-border-strong bg-panel shadow-sm h-9 px-3.5 text-sm font-medium text-fg hover:bg-hover"
+            className="inline-flex items-center gap-2 rounded-md border border-border-strong bg-panel shadow-sm h-8 px-3 text-sm font-medium text-fg hover:bg-hover"
           >
             <Pencil className="size-4" aria-hidden="true" />
             Edit
@@ -220,7 +220,7 @@ export function TaskActions({
                   maxLength={4000}
                   value={text}
                   onChange={(e) => setText(e.target.value)}
-                  className="block w-full rounded-md border border-border-strong bg-panel shadow-sm px-3 py-2 text-sm text-fg focus:border-royal-500 focus:outline-none focus:ring-2 focus:ring-royal-500/20"
+                  className="block w-full rounded-md border border-border-strong bg-panel shadow-sm px-3 py-1.5 text-sm text-fg focus:border-royal-500 focus:outline-none focus:ring-2 focus:ring-royal-500/20"
                 />
               )}
             </Field>

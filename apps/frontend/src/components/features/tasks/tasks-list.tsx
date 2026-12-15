@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Columns3, List, Plus, Search } from 'lucide-react';
+import { Columns3, List, ListChecks, Plus, Search } from 'lucide-react';
 import {
   PRIORITY_LABELS,
   TASK_STATUS_LABELS,
@@ -28,6 +28,7 @@ import {
   OverdueBadge,
   TaskStatusBadge,
 } from './task-badges';
+import { EmptyState } from '@/components/ui/empty-state';
 
 const STATUSES: TaskStatus[] = [
   'TODO',
@@ -245,7 +246,7 @@ export function TasksList({
         {canCreate && (
           <Link
             href={`/tasks/new${projectId ? `?projectId=${projectId}` : ''}`}
-            className="ml-auto inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md bg-primary h-9 px-3.5 text-sm font-medium text-white hover:bg-primary-hover"
+            className="ml-auto inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md bg-primary h-8 px-3 text-sm font-medium text-white hover:bg-primary-hover"
           >
             <Plus className="size-4" aria-hidden="true" />
             New task
@@ -275,7 +276,7 @@ export function TasksList({
       <Card className={board ? 'hidden' : 'overflow-hidden'}>
         <div className="hidden overflow-x-auto lg:block">
           <table className="w-full text-left text-sm">
-            <thead className="border-b border-border bg-surface text-xs uppercase tracking-wide text-fg-subtle">
+            <thead className="border-b border-border text-xs font-medium text-fg-subtle">
               <tr>
                 <th className="px-4 py-3 font-medium">Task</th>
                 {!projectId && (
@@ -289,7 +290,7 @@ export function TasksList({
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-border">
+            <tbody className="divide-y divide-border [&>tr]:transition-colors [&>tr:hover]:bg-hover/50">
               {tasks.map((task) => (
                 <tr
                   key={task.id}
@@ -395,15 +396,19 @@ export function TasksList({
         </ul>
 
         {!loading && tasks.length === 0 && (
-          <p className="px-5 py-10 text-center text-sm text-fg-subtle">
-            {status === 'open' &&
-            !search &&
-            !priority &&
-            !assigneeId &&
-            !overdue
-              ? 'No open tasks.'
-              : 'No tasks match these filters.'}
-          </p>
+          <EmptyState
+            icon={ListChecks}
+            title={
+              status === 'open' &&
+              !search &&
+              !priority &&
+              !assigneeId &&
+              !overdue
+                ? 'No open tasks'
+                : 'No tasks match these filters'
+            }
+            description="Tasks appear here as soon as they are created."
+          />
         )}
         {loading && tasks.length === 0 && (
           <p className="px-5 py-10 text-center text-sm text-fg-subtle">

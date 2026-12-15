@@ -16,6 +16,7 @@ import { formatDateTime } from '@/lib/format';
 import { errorMessage } from '@/services/api-client';
 import * as api from '@/services/collaboration.api';
 import { AttachmentChip, FilesPanel } from './attachments';
+import { EmptyState } from '@/components/ui/empty-state';
 
 const STATUS: Record<AnnouncementStatus, { label: string; tone: StatusTone }> =
   {
@@ -25,7 +26,7 @@ const STATUS: Record<AnnouncementStatus, { label: string; tone: StatusTone }> =
   };
 
 const textareaClass =
-  'block w-full rounded-md border border-border-strong bg-panel shadow-sm px-3 py-2 text-sm text-fg focus:border-royal-500 focus:outline-none focus:ring-2 focus:ring-royal-500/20';
+  'block w-full rounded-md border border-border-strong bg-panel shadow-sm px-3 py-1.5 text-sm text-fg focus:border-royal-500 focus:outline-none focus:ring-2 focus:ring-royal-500/20';
 
 /** ISO time → value for <input type="datetime-local"> in the browser's zone. */
 function toLocalInput(iso: string | null): string {
@@ -74,7 +75,9 @@ export function AnnouncementsFeed() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold text-fg">Announcements</h1>
+        <h1 className="text-2xl font-semibold tracking-tight text-fg">
+          Announcements
+        </h1>
         <p className="mt-1 text-sm text-fg-subtle">
           News and notices from the Admin for the whole team.
         </p>
@@ -243,14 +246,11 @@ export function AnnouncementsManager() {
         <p className="py-10 text-center text-sm text-fg-subtle">Loading…</p>
       )}
       {items?.length === 0 && (
-        <Card className="px-6 py-12 text-center">
-          <Megaphone
-            className="mx-auto size-8 text-border-strong"
-            aria-hidden="true"
+        <Card>
+          <EmptyState
+            icon={Megaphone}
+            title={`No announcements${status ? ' with this status' : ' yet'}`}
           />
-          <p className="mt-3 text-sm text-fg-subtle">
-            No announcements{status ? ' with this status' : ' yet'}.
-          </p>
         </Card>
       )}
 

@@ -6,7 +6,7 @@ import {
 import { cn } from '@/lib/cn';
 
 const pill =
-  'inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset';
+  'inline-flex items-center gap-1 whitespace-nowrap rounded-md px-1.5 py-0.5 text-xs font-medium ring-1 ring-inset';
 
 const STYLES: Record<TaskStatus, string> = {
   TODO: 'bg-muted text-fg-muted ring-slate-500/20',

@@ -21,7 +21,7 @@ import * as tasksApi from '@/services/tasks.api';
 
 const PRIORITIES: Priority[] = ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'];
 const textareaClass =
-  'block w-full rounded-md border border-border-strong bg-panel shadow-sm px-3 py-2 text-sm text-fg focus:border-royal-500 focus:outline-none focus:ring-2 focus:ring-royal-500/20';
+  'block w-full rounded-md border border-border-strong bg-panel shadow-sm px-3 py-1.5 text-sm text-fg focus:border-royal-500 focus:outline-none focus:ring-2 focus:ring-royal-500/20';
 
 /** Create a task (Admin), or edit one (`task` given). */
 export function TaskForm({
@@ -293,7 +293,7 @@ export function TaskForm({
         <div className="flex justify-end gap-2 border-t border-border pt-4">
           <Link
             href={task ? `/tasks/${task.id}` : '/tasks'}
-            className="inline-flex items-center rounded-md border border-border-strong bg-panel shadow-sm h-9 px-3.5 text-sm font-medium text-fg hover:bg-hover"
+            className="inline-flex items-center rounded-md border border-border-strong bg-panel shadow-sm h-8 px-3 text-sm font-medium text-fg hover:bg-hover"
           >
             Cancel
           </Link>

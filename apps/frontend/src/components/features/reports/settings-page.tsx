@@ -15,6 +15,7 @@ import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader } from '@/components/ui/card';
 import { Field, Input, Select } from '@/components/ui/field';
+import { SystemStatusCard } from '@/components/features/system-status-card';
 import { useAuth } from '@/contexts/auth-context';
 import { formatDateTime, timezones } from '@/lib/format';
 import { errorMessage } from '@/services/api-client';
@@ -254,7 +255,7 @@ function AuditHistory() {
                 <th className="px-5 py-2 font-medium">IP address</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-border">
+            <tbody className="divide-y divide-border [&>tr]:transition-colors [&>tr:hover]:bg-hover/50">
               {rows.map((r) => (
                 <tr key={r.id}>
                   <td className="whitespace-nowrap px-5 py-2 text-fg-muted">
@@ -323,7 +324,9 @@ export function SettingsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-xl font-semibold text-fg">Settings</h1>
+        <h1 className="text-2xl font-semibold tracking-tight text-fg">
+          Settings
+        </h1>
         <p className="mt-1 text-sm text-fg-muted">
           Application settings and the audit history. Your own notification
           choices are in{' '}
@@ -334,6 +337,7 @@ export function SettingsPage() {
         </p>
       </div>
       <OrganisationSettings />
+      <SystemStatusCard />
       <AuditHistory />
     </div>
   );

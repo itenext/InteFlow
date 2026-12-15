@@ -6,7 +6,9 @@ export default function NotFound() {
     <main className="flex min-h-screen flex-col items-center justify-center gap-6 px-6 text-center">
       <Brand />
       <div>
-        <h1 className="text-2xl font-semibold text-fg">Page not found</h1>
+        <h1 className="text-2xl font-semibold tracking-tight text-fg">
+          Page not found
+        </h1>
         <p className="mt-2 text-sm text-fg-muted">
           The page you are looking for does not exist or you do not have access
           to it.

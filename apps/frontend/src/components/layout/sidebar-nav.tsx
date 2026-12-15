@@ -50,14 +50,16 @@ export function SidebarNav({ items, onNavigate }: SidebarNavProps) {
             className={cn(
               'relative flex h-8 items-center gap-2.5 rounded-md px-2.5 text-sm transition-colors',
               active
-                ? 'bg-royal-50 font-semibold text-royal-700'
-                : 'font-medium text-fg-muted hover:bg-hover hover:text-fg',
+                ? 'bg-panel font-medium text-fg shadow-[0_0_0_1px_var(--color-border)]'
+                : 'text-fg-muted hover:bg-hover hover:text-fg',
             )}
           >
             <Icon
               className={cn(
                 'size-4 shrink-0',
-                active ? 'text-royal-700' : 'text-fg-subtle',
+                active
+                  ? 'text-royal-600 dark:text-royal-400'
+                  : 'text-fg-subtle',
               )}
               aria-hidden="true"
             />

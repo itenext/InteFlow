@@ -11,7 +11,7 @@ import { errorMessage } from '@/services/api-client';
 import * as tasksApi from '@/services/tasks.api';
 
 const textareaClass =
-  'block w-full rounded-md border border-border-strong bg-panel shadow-sm px-3 py-2 text-sm text-fg focus:border-royal-500 focus:outline-none focus:ring-2 focus:ring-royal-500/20';
+  'block w-full rounded-md border border-border-strong bg-panel shadow-sm px-3 py-1.5 text-sm text-fg focus:border-royal-500 focus:outline-none focus:ring-2 focus:ring-royal-500/20';
 
 export function TaskComments({ task }: { task: TaskDetail }) {
   const { user } = useAuth();

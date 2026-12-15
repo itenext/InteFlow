@@ -95,7 +95,7 @@ export function WorkReports() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-xl font-semibold tracking-tight text-fg sm:text-2xl">
+        <h1 className="text-2xl font-semibold tracking-tight text-fg">
           Work Reports
         </h1>
         <p className="mt-1 text-sm text-fg-muted">
@@ -187,7 +187,7 @@ export function WorkReports() {
         />
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead className="border-b border-border bg-surface text-xs uppercase tracking-wide text-fg-subtle">
+            <thead className="border-b border-border text-xs font-medium text-fg-subtle">
               <tr>
                 <th className="px-5 py-3 font-medium">Person</th>
                 <th className="px-5 py-3 font-medium">Time</th>
@@ -196,7 +196,7 @@ export function WorkReports() {
                 <th className="px-5 py-3 font-medium">Blockers</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-border">
+            <tbody className="divide-y divide-border [&>tr]:transition-colors [&>tr:hover]:bg-hover/50">
               {totals?.map((t) => (
                 <tr
                   key={t.user.id}

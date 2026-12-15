@@ -21,7 +21,7 @@ export default function NewProjectPage() {
             <ArrowLeft className="size-4" aria-hidden="true" />
             Projects
           </Link>
-          <h1 className="mt-2 text-xl font-semibold tracking-tight text-fg sm:text-2xl">
+          <h1 className="mt-2 text-2xl font-semibold tracking-tight text-fg">
             New project
           </h1>
           <p className="mt-1 text-sm text-fg-muted">

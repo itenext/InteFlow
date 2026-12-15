@@ -23,6 +23,8 @@ import { errorMessage } from '@/services/api-client';
 import * as collaborationApi from '@/services/collaboration.api';
 import * as api from '@/services/reports.api';
 import { TaskStatusChart, TrendChart, WorkloadChart } from './reports-page';
+import { Bell, CircleCheck, History, Megaphone } from 'lucide-react';
+import { EmptyState } from '@/components/ui/empty-state';
 
 function TaskRows({
   tasks,
@@ -36,9 +38,7 @@ function TaskRows({
   when: (t: ReportTaskRow) => React.ReactNode;
 }) {
   if (tasks.length === 0) {
-    return (
-      <p className="px-5 py-6 text-center text-sm text-fg-subtle">{empty}</p>
-    );
+    return <EmptyState compact icon={CircleCheck} title={empty} />;
   }
   return (
     <ul className="divide-y divide-border">
@@ -116,7 +116,7 @@ export function AdminOverview() {
           />
           <TaskRows
             tasks={data.awaitingReview}
-            empty="Nothing is waiting for review."
+            empty="Nothing is waiting for review"
             when={(t) =>
               t.submittedAt
                 ? `Submitted ${formatDateTime(t.submittedAt, user?.timezone)}`
@@ -131,7 +131,7 @@ export function AdminOverview() {
           />
           <TaskRows
             tasks={data.upcoming}
-            empty="No open tasks are due in the next 7 days."
+            empty="No open tasks are due in the next 7 days"
             when={(t) => dueLabel(t, data.today)}
           />
         </Card>
@@ -151,9 +151,12 @@ export function AdminOverview() {
             description="Across all projects"
           />
           {data.recentActivity.length === 0 ? (
-            <p className="px-5 py-6 text-center text-sm text-fg-subtle">
-              No activity yet.
-            </p>
+            <EmptyState
+              compact
+              icon={History}
+              title="No activity yet"
+              description="Changes to projects and tasks show up here."
+            />
           ) : (
             <ul className="divide-y divide-border">
               {data.recentActivity.slice(0, 8).map((a) => (
@@ -196,9 +199,7 @@ export function AdminOverview() {
             }
           />
           {data.recentAnnouncements.length === 0 ? (
-            <p className="px-5 py-6 text-center text-sm text-fg-subtle">
-              No announcements published yet.
-            </p>
+            <EmptyState compact icon={Megaphone} title="No announcements yet" />
           ) : (
             <ul className="divide-y divide-border">
               {data.recentAnnouncements.map((a) => (
@@ -278,7 +279,7 @@ export function MemberOverview() {
           <TaskRows
             tasks={dueSoon}
             showAssignees={false}
-            empty="Nothing of yours is due in the next 7 days."
+            empty="Nothing of yours is due in the next 7 days"
             when={(t) => (
               <span className="flex flex-col items-end gap-1">
                 <TaskStatusBadge status={t.status} />
@@ -302,9 +303,7 @@ export function MemberOverview() {
             }
           />
           {announcements && announcements.length === 0 && (
-            <p className="px-5 py-6 text-center text-sm text-fg-subtle">
-              No announcements yet.
-            </p>
+            <EmptyState compact icon={Megaphone} title="No announcements yet" />
           )}
           <ul className="divide-y divide-border">
             {(announcements ?? []).map((a) => (
@@ -338,9 +337,7 @@ export function MemberOverview() {
             }
           />
           {notifications && notifications.length === 0 && (
-            <p className="px-5 py-6 text-center text-sm text-fg-subtle">
-              No notifications yet.
-            </p>
+            <EmptyState compact icon={Bell} title="You're all caught up" />
           )}
           <ul className="divide-y divide-border">
             {(notifications ?? []).map((n) => (

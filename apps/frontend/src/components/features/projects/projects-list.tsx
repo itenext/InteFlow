@@ -2,7 +2,14 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Archive, CalendarDays, FolderPlus, Search, Users } from 'lucide-react';
+import {
+  Archive,
+  CalendarDays,
+  FolderKanban,
+  FolderPlus,
+  Search,
+  Users,
+} from 'lucide-react';
 import {
   PRIORITY_LABELS,
   PROJECT_STATUS_LABELS,
@@ -17,7 +24,7 @@ import { Card } from '@/components/ui/card';
 import { Input, Select } from '@/components/ui/field';
 import { useAuth } from '@/contexts/auth-context';
 import { cn } from '@/lib/cn';
-import { avatarTone, formatDay } from '@/lib/format';
+import { formatDay } from '@/lib/format';
 import { errorMessage } from '@/services/api-client';
 import * as projectsApi from '@/services/projects.api';
 import {
@@ -25,6 +32,7 @@ import {
   PriorityBadge,
   ProjectStatusBadge,
 } from './project-badges';
+import { EmptyState } from '@/components/ui/empty-state';
 
 const PAGE_SIZE = 12;
 const STATUSES = ['PLANNED', 'ACTIVE', 'ON_HOLD', 'COMPLETED'] as const;
@@ -95,7 +103,7 @@ export function ProjectsList() {
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight text-fg sm:text-2xl">
+          <h1 className="text-2xl font-semibold tracking-tight text-fg">
             {isAdmin ? 'Projects' : 'My Projects'}
           </h1>
           <p className="mt-1 text-sm text-fg-muted">
@@ -107,7 +115,7 @@ export function ProjectsList() {
         {isAdmin && (
           <Link
             href="/projects/new"
-            className="inline-flex items-center justify-center gap-2 rounded-md bg-primary h-9 px-3.5 text-sm font-medium text-white transition-colors hover:bg-primary-hover"
+            className="inline-flex items-center justify-center gap-2 rounded-md bg-primary h-8 px-3 text-sm font-medium text-white transition-colors hover:bg-primary-hover"
           >
             <FolderPlus className="size-4" aria-hidden="true" />
             New project
@@ -192,17 +200,20 @@ export function ProjectsList() {
       )}
 
       {!loading && !error && projects.length === 0 && (
-        <Card className="px-6 py-12 text-center">
-          <p className="text-sm font-medium text-fg">
-            {filtered ? 'No projects match these filters.' : 'No projects yet.'}
-          </p>
-          <p className="mt-1 text-sm text-fg-subtle">
-            {filtered
-              ? 'Try a different search or filter.'
-              : isAdmin
-                ? 'Create the first project to start organising work.'
-                : 'When the Admin adds you to a project, it appears here.'}
-          </p>
+        <Card>
+          <EmptyState
+            icon={filtered ? Search : FolderKanban}
+            title={
+              filtered ? 'No projects match these filters' : 'No projects yet'
+            }
+            description={
+              filtered
+                ? 'Try a different search or filter.'
+                : isAdmin
+                  ? 'Create the first project to start organising work.'
+                  : 'When the Admin adds you to a project, it appears here.'
+            }
+          />
         </Card>
       )}
 
@@ -256,8 +267,7 @@ function ProjectCard({ project }: { project: ProjectSummary }) {
           <span
             aria-hidden="true"
             className={cn(
-              'flex size-9 shrink-0 items-center justify-center rounded-lg text-sm font-bold',
-              avatarTone(project.id),
+              'flex size-9 shrink-0 items-center justify-center rounded-md border border-border bg-surface text-sm font-semibold text-fg-muted',
             )}
           >
             {project.name.trim().charAt(0).toUpperCase()}
