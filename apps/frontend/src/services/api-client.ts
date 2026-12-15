@@ -33,6 +33,11 @@ export function setAccessToken(token: string | null): void {
   accessToken = token;
 }
 
+/** The current access token (for the realtime connection). */
+export function getAccessToken(): string | null {
+  return accessToken;
+}
+
 /** Called when the session cannot be renewed (signs the user out in the UI). */
 export function setSessionExpiredHandler(handler: (() => void) | null): void {
   onSessionExpired = handler;

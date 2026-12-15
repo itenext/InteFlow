@@ -6,10 +6,39 @@
 | 2     | Authentication and user management             | Done (merged)   |
 | 3     | Project management                             | Done (merged)   |
 | 4     | Task management and approval workflow          | Done (merged)   |
-| 5     | Team Member workspace                          | Done, in review |
-| 6     | Collaboration (messages, notifications, files) | Not started     |
+| 5     | Team Member workspace                          | Done (merged)   |
+| 6     | Collaboration (messages, notifications, files) | Done, in review |
 | 7     | Reports and analytics                          | Not started     |
 | 8     | Testing and deployment                         | Not started     |
+
+## Stage 6 — Collaboration: messages, announcements, notifications, files (2026-12-14)
+
+### Built
+
+- Database: `conversations`, `conversation_members`, `messages`, `announcements`, `announcement_recipients`, `notifications`, `attachments`, with safeguards (conversation shape, message length, 25 MB file limit, one owner per file, deletions record who did them). Every existing project got its project conversation.
+- Realtime (Socket.IO): signed-in connections only (access token, closed when it expires and reopened with a fresh one); each person has a private room and the server decides who receives each event, after saving it. Deactivating someone closes their connections.
+- Notifications: task assigned, submitted for review, approved, changes requested, reopened, commented; added to a project; announcement published; storage over 20 GB. Bell with unread count and live updates, full Notifications page, mark one or all as read. Retention clean-up every 6 hours (180 days).
+- Messages: direct conversations between any two active people and one conversation per project (Admin and current members). Unread counts, live delivery, older pages, catch-up after reconnecting, delete own message (Admin can delete any), files in messages. Read-only for archived projects and deactivated people.
+- Announcements: the Admin writes drafts, edits, publishes (every Team Member is notified), archives, deletes drafts, and sees how many have read each one. Optional expiry time. Team Members see current announcements with a "New" marker and mark them read.
+- Files: private storage behind one interface with two drivers: `local` (development, files in `.storage/`, signed 5-minute links served by the API) and `s3` (any S3-compatible bucket, presigned 5-minute links with type and size signed). Files on projects (new Files tab), tasks (Files tab), progress updates, messages and announcements. Type allow-list and 25 MB limit checked in the browser and enforced on the server; the size is verified after upload; deleted files are removed from storage after 30 days.
+- Sidebar: Communication, Announcements and Notifications are live, with unread badges. Sidebar now at Stage 6.
+- Fixed: the frontend did not actually read the root `.env` (Next.js had already loaded its own folder), so `API_INTERNAL_URL` and the new `NEXT_PUBLIC_REALTIME_URL` fell back to defaults. It now reloads from the root.
+
+### Verified
+
+- 83 e2e tests (13 new): notifications go only to the right people and never to the actor; read/unread and privacy; project conversations follow membership (a removed member loses access at once); one direct conversation per pair, even the Admin cannot read others' direct messages; delete rights; read-only conversations; message paging; announcements (Admin-only writing, drafts hidden, publish once, read receipts, archive, past expiry refused); files (upload → confirm → list → download with the original name, outsiders get 404, tampered or wrong-purpose links refused, wrong type / too big / size mismatch refused, only the uploader attaches a draft file, files on progress updates); realtime (events reach the right people only; invalid tokens are disconnected).
+- 28 backend unit tests (5 new: storage link signing and expiry, path safety, S3 presigned URLs, file name cleaning) + 5 shared.
+- Browser walkthrough with two people signed in at once: Admin publishes an announcement → the member's bell updates live → member reads it → member messages the Admin with a file → Admin sees it live, replies → member sees the reply live → Admin downloads the file → a 12 MB project file upload → progress update with a file → Notifications page → messages on a phone. No console errors except the expected 401 from the sign-in page's session check.
+
+### Decisions made during Stage 6
+
+- Storage provider: chosen together with hosting in Stage 8 (your choice). Until then, development uses the `local` driver; the code is S3-compatible.
+- Any two active people can message each other directly; direct messages are private to the two of them (the Admin cannot read them).
+- Messages can be deleted but not edited; deleted messages show as "Message deleted".
+- Announcements go to all Team Members and are published immediately (no scheduled publishing); they can have an expiry time.
+- New messages raise the unread badge but do not create notifications, so the bell stays for task, project and announcement events.
+- File types and limits are fixed in code (shared package) for now; making them editable belongs with Settings in Stage 7.
+- Profile pictures are not part of this stage; they can come with Settings in Stage 7.
 
 ## Stage 5 — Team Member workspace (2026-12-14)
 

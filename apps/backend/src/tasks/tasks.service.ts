@@ -9,6 +9,7 @@ import type {
 } from '@inteflow/shared';
 import type { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../database/prisma.service.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
 import { AuditService } from '../common/audit/audit.service.js';
 import type { AuthUser } from '../auth/auth-user.js';
 import { ProjectAccessService } from '../projects/project-access.service.js';
@@ -46,6 +47,7 @@ export class TasksService {
     private readonly projects: ProjectAccessService,
     private readonly audit: AuditService,
     private readonly clock: OrgClockService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   async list(
@@ -115,7 +117,7 @@ export class TasksService {
     await this.projects.getEditable(dto.projectId);
     const assigneeIds = [...new Set(dto.assigneeIds ?? [])];
 
-    const id = await this.prisma.$transaction(async (tx) => {
+    const created = await this.prisma.$transaction(async (tx) => {
       await requireMilestoneInProject(tx, dto.projectId, dto.milestoneId);
       const names = await requireAssignableUsers(
         tx,
@@ -171,9 +173,10 @@ export class TasksService {
         },
         tx,
       );
-      return task.id;
+      return { id: task.id, ref, title: task.title };
     });
-    return this.findOne(actor, id);
+    await this.notifyAssigned(actor, created, assigneeIds);
+    return this.findOne(actor, created.id);
   }
 
   async update(
@@ -301,7 +304,27 @@ export class TasksService {
         tx,
       );
     });
+    await this.notifyAssigned(
+      actor,
+      { id, ref: taskRef(task), title: task.title },
+      added,
+    );
     return this.findOne(actor, id);
+  }
+
+  private notifyAssigned(
+    actor: AuthUser,
+    task: { id: string; ref: string; title: string },
+    userIds: string[],
+  ): Promise<void> {
+    return this.notifications.notify({
+      userIds,
+      type: 'TASK_ASSIGNED',
+      entityType: 'TASK',
+      entityId: task.id,
+      title: `${actor.name} assigned you ${task.ref}: ${task.title}`,
+      actorId: actor.id,
+    });
   }
 
   async reviews(actor: AuthUser, id: string): Promise<TaskReviewView[]> {

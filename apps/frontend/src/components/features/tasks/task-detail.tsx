@@ -22,6 +22,7 @@ import * as tasksApi from '@/services/tasks.api';
 import { PriorityBadge } from '../projects/project-badges';
 import { OverdueBadge, ProgressBar, TaskStatusBadge } from './task-badges';
 import { TaskActions } from './task-actions';
+import { FilesPanel } from '../collaboration/attachments';
 import { TaskComments } from './task-comments';
 import { TaskHistory } from './task-history';
 import { TaskUpdates } from './task-updates';
@@ -29,6 +30,7 @@ import { TaskUpdates } from './task-updates';
 const TABS = [
   { id: 'updates', label: 'Progress updates' },
   { id: 'comments', label: 'Comments' },
+  { id: 'files', label: 'Files' },
   { id: 'history', label: 'Review history' },
 ] as const;
 type Tab = (typeof TABS)[number]['id'];
@@ -203,6 +205,16 @@ export function TaskDetailView() {
                 />
               )}
               {tab === 'comments' && <TaskComments task={task} />}
+              {tab === 'files' && (
+                <FilesPanel
+                  ownerType="TASK"
+                  ownerId={task.id}
+                  canUpload={
+                    !task.project.archived && task.status !== 'COMPLETED'
+                  }
+                  emptyText="No files on this task yet. Files attached to progress updates show with each update."
+                />
+              )}
               {tab === 'history' && (
                 <TaskHistory taskId={task.id} version={version} />
               )}

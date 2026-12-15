@@ -118,7 +118,12 @@ export const listUpdates = (id: string): Promise<TaskUpdateView[]> =>
 
 export const postUpdate = (
   id: string,
-  input: { summary: string; progressPct: number; blocker: string | null },
+  input: {
+    summary: string;
+    progressPct: number;
+    blocker: string | null;
+    attachmentIds?: string[];
+  },
 ): Promise<TaskUpdateView[]> =>
   apiRequest(`/tasks/${id}/updates`, send('POST', input));
 

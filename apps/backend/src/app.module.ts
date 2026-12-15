@@ -4,6 +4,7 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { AuthModule } from './auth/auth.module.js';
+import { CollaborationModule } from './collaboration/collaboration.module.js';
 import { AuditModule } from './common/audit/audit.module.js';
 import {
   AppThrottlerGuard,
@@ -12,7 +13,10 @@ import {
 import { validateEnv, type Env } from './config/env.validation.js';
 import { DatabaseModule } from './database/database.module.js';
 import { HealthModule } from './health/health.module.js';
+import { NotificationsModule } from './notifications/notifications.module.js';
 import { ProjectsModule } from './projects/projects.module.js';
+import { RealtimeModule } from './realtime/realtime.module.js';
+import { StorageModule } from './storage/storage.module.js';
 import { TasksModule } from './tasks/tasks.module.js';
 import { WorkspaceModule } from './workspace/workspace.module.js';
 import { UsersModule } from './users/users.module.js';
@@ -46,10 +50,14 @@ const FIFTEEN_MINUTES_MS = 15 * 60 * 1000;
     AuditModule,
     HealthModule,
     AuthModule,
+    RealtimeModule,
+    NotificationsModule,
+    StorageModule,
     UsersModule,
     ProjectsModule,
     TasksModule,
     WorkspaceModule,
+    CollaborationModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: AppThrottlerGuard }],
 })

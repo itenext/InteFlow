@@ -6,6 +6,7 @@ import type {
 } from '@inteflow/shared';
 import type { Prisma, Project } from '../generated/prisma/client.js';
 import { PrismaService } from '../database/prisma.service.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
 import { AuditService } from '../common/audit/audit.service.js';
 import { isUniqueViolation } from '../common/prisma-errors.js';
 import type { AuthUser } from '../auth/auth-user.js';
@@ -42,6 +43,7 @@ export class ProjectsService {
     private readonly prisma: PrismaService,
     private readonly access: ProjectAccessService,
     private readonly audit: AuditService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   async list(
@@ -114,6 +116,8 @@ export class ProjectsService {
             startDate: dto.startDate ? toDbDate(dto.startDate) : null,
             targetDate: dto.targetDate ? toDbDate(dto.targetDate) : null,
             createdById: actor.id,
+            // Every project has one team conversation (Stage 6).
+            conversation: { create: { type: 'PROJECT' } },
             // The owner is always a member.
             members: {
               create: [dto.ownerId, ...extraMemberIds].map((userId) => ({
@@ -148,6 +152,14 @@ export class ProjectsService {
           );
         }
         return created;
+      });
+      await this.notifications.notify({
+        userIds: [dto.ownerId, ...extraMemberIds],
+        type: 'PROJECT_MEMBER_ADDED',
+        entityType: 'PROJECT',
+        entityId: project.id,
+        title: `${actor.name} added you to the project ${project.name}`,
+        actorId: actor.id,
       });
       return this.detail(actor, project.id);
     } catch (error) {

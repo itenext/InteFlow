@@ -13,6 +13,8 @@ export default defineConfig({
     env: {
       NODE_ENV: 'test',
       DATABASE_URL: testDatabaseUrl(),
+      STORAGE_DRIVER: 'local',
+      STORAGE_LOCAL_DIR: '/tmp/inteflow-test-storage',
     },
     // Test files share one database: run them one after another.
     fileParallelism: false,

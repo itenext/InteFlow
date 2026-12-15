@@ -77,6 +77,16 @@ model User {
   taskReviews       TaskReview[]
   workLogs          WorkLog[]
 
+  conversationMemberships ConversationMember[]
+  sentMessages            Message[]               @relation("MessageSender")
+  deletedMessages         Message[]               @relation("MessageDeletedBy")
+  announcements           Announcement[]
+  announcementReceipts    AnnouncementRecipient[]
+  notifications           Notification[]          @relation("NotificationRecipient")
+  causedNotifications     Notification[]          @relation("NotificationActor")
+  uploadedAttachments     Attachment[]            @relation("AttachmentUploader")
+  deletedAttachments      Attachment[]            @relation("AttachmentDeletedBy")
+
   @@index([role, isActive])
   @@map("users")
 }
@@ -177,6 +187,9 @@ model Project {
   activity   ActivityLog[]
   tasks      Task[]
   workLogs   WorkLog[]
+
+  conversation Conversation?
+  attachments  Attachment[]
 
   @@index([status])
   @@index([ownerId])
@@ -282,6 +295,7 @@ model Task {
   comments          TaskComment[]
   reviews           TaskReview[]            @relation("TaskReviews")
   workLogs          WorkLog[]
+  attachments       Attachment[]
 
   @@unique([projectId, number])
   @@index([status])
@@ -332,8 +346,9 @@ model TaskUpdate {
   blocker     String?
   createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
 
-  task Task @relation(fields: [taskId], references: [id], onDelete: Restrict)
-  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+  task        Task         @relation(fields: [taskId], references: [id], onDelete: Restrict)
+  user        User         @relation(fields: [userId], references: [id], onDelete: Restrict)
+  attachments Attachment[]
 
   @@index([taskId, createdAt])
   @@map("task_updates")
@@ -400,4 +415,188 @@ model WorkLog {
   @@index([workDate])
   @@index([projectId, workDate])
   @@map("work_logs")
+}
+
+// ---------------------------------------------------------------------------
+// Stage 6: collaboration (messages, announcements, notifications, files)
+// ---------------------------------------------------------------------------
+
+enum ConversationType {
+  DIRECT
+  PROJECT
+}
+
+/// A chat. DIRECT: two people (direct_key = the two user ids, sorted).
+/// PROJECT: one per project; anyone who can see the project can read it.
+model Conversation {
+  id            String           @id @default(uuid()) @db.Uuid
+  type          ConversationType
+  projectId     String?          @unique @map("project_id") @db.Uuid
+  directKey     String?          @unique @map("direct_key")
+  lastMessageAt DateTime?        @map("last_message_at") @db.Timestamptz(3)
+  createdAt     DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  project  Project?             @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  members  ConversationMember[]
+  messages Message[]
+
+  @@map("conversations")
+}
+
+/// Who is in a conversation and how far they have read. For PROJECT
+/// conversations a row is created the first time someone reads it;
+/// access itself always follows project membership.
+model ConversationMember {
+  conversationId String    @map("conversation_id") @db.Uuid
+  userId         String    @map("user_id") @db.Uuid
+  lastReadAt     DateTime? @map("last_read_at") @db.Timestamptz(3)
+  joinedAt       DateTime  @default(now()) @map("joined_at") @db.Timestamptz(3)
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Restrict)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@id([conversationId, userId])
+  @@index([userId])
+  @@map("conversation_members")
+}
+
+/// A chat message. Deleted messages are kept and shown as deleted.
+model Message {
+  id             String    @id @default(uuid()) @db.Uuid
+  conversationId String    @map("conversation_id") @db.Uuid
+  senderId       String    @map("sender_id") @db.Uuid
+  body           String
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  deletedAt      DateTime? @map("deleted_at") @db.Timestamptz(3)
+  deletedById    String?   @map("deleted_by_id") @db.Uuid
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Restrict)
+  sender       User         @relation("MessageSender", fields: [senderId], references: [id], onDelete: Restrict)
+  deletedBy    User?        @relation("MessageDeletedBy", fields: [deletedById], references: [id], onDelete: Restrict)
+  attachments  Attachment[]
+
+  @@index([conversationId, createdAt])
+  @@map("messages")
+}
+
+enum AnnouncementStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+/// Admin announcements to the whole team.
+model Announcement {
+  id          String             @id @default(uuid()) @db.Uuid
+  title       String
+  body        String
+  status      AnnouncementStatus @default(DRAFT)
+  publishedAt DateTime?          @map("published_at") @db.Timestamptz(3)
+  expiresAt   DateTime?          @map("expires_at") @db.Timestamptz(3)
+  createdById String             @map("created_by_id") @db.Uuid
+  createdAt   DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  createdBy   User                    @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  recipients  AnnouncementRecipient[]
+  attachments Attachment[]
+
+  @@index([status, publishedAt])
+  @@map("announcements")
+}
+
+/// Read receipts for an announcement.
+model AnnouncementRecipient {
+  announcementId String    @map("announcement_id") @db.Uuid
+  userId         String    @map("user_id") @db.Uuid
+  readAt         DateTime? @map("read_at") @db.Timestamptz(3)
+
+  announcement Announcement @relation(fields: [announcementId], references: [id], onDelete: Restrict)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@id([announcementId, userId])
+  @@index([userId, readAt])
+  @@map("announcement_recipients")
+}
+
+enum NotificationType {
+  TASK_ASSIGNED
+  TASK_SUBMITTED
+  TASK_APPROVED
+  TASK_CHANGES_REQUESTED
+  TASK_REOPENED
+  TASK_COMMENTED
+  PROJECT_MEMBER_ADDED
+  ANNOUNCEMENT_PUBLISHED
+  STORAGE_ALERT
+}
+
+/// In-app notifications. Kept for 180 days.
+model Notification {
+  id         String           @id @default(uuid()) @db.Uuid
+  userId     String           @map("user_id") @db.Uuid
+  type       NotificationType
+  entityType String           @map("entity_type")
+  entityId   String?          @map("entity_id") @db.Uuid
+  title      String
+  actorId    String?          @map("actor_id") @db.Uuid
+  readAt     DateTime?        @map("read_at") @db.Timestamptz(3)
+  createdAt  DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user  User  @relation("NotificationRecipient", fields: [userId], references: [id], onDelete: Restrict)
+  actor User? @relation("NotificationActor", fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([userId, readAt])
+  @@index([userId, createdAt])
+  @@index([createdAt])
+  @@map("notifications")
+}
+
+enum AttachmentOwnerType {
+  TASK
+  PROJECT
+  MESSAGE
+  ANNOUNCEMENT
+  TASK_UPDATE
+}
+
+/// A file in private storage. Only the random storage key is stored, never
+/// a public URL. The owner column matching owner_type is set when the file
+/// is attached (messages and progress updates link files when they are sent).
+/// Deleted files are removed from storage 30 days later (purged_at).
+model Attachment {
+  id             String              @id @default(uuid()) @db.Uuid
+  ownerType      AttachmentOwnerType @map("owner_type")
+  taskId         String?             @map("task_id") @db.Uuid
+  projectId      String?             @map("project_id") @db.Uuid
+  messageId      String?             @map("message_id") @db.Uuid
+  announcementId String?             @map("announcement_id") @db.Uuid
+  taskUpdateId   String?             @map("task_update_id") @db.Uuid
+  storageKey     String              @unique @map("storage_key")
+  originalName   String              @map("original_name")
+  mimeType       String              @map("mime_type")
+  sizeBytes      Int                 @map("size_bytes")
+  uploadedById   String              @map("uploaded_by_id") @db.Uuid
+  /// Set once the upload is confirmed to be in storage.
+  uploadedAt     DateTime?           @map("uploaded_at") @db.Timestamptz(3)
+  createdAt      DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  deletedAt      DateTime?           @map("deleted_at") @db.Timestamptz(3)
+  deletedById    String?             @map("deleted_by_id") @db.Uuid
+  purgedAt       DateTime?           @map("purged_at") @db.Timestamptz(3)
+
+  task         Task?         @relation(fields: [taskId], references: [id], onDelete: Restrict)
+  project      Project?      @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  message      Message?      @relation(fields: [messageId], references: [id], onDelete: Restrict)
+  announcement Announcement? @relation(fields: [announcementId], references: [id], onDelete: Restrict)
+  taskUpdate   TaskUpdate?   @relation(fields: [taskUpdateId], references: [id], onDelete: Restrict)
+  uploadedBy   User          @relation("AttachmentUploader", fields: [uploadedById], references: [id], onDelete: Restrict)
+  deletedBy    User?         @relation("AttachmentDeletedBy", fields: [deletedById], references: [id], onDelete: Restrict)
+
+  @@index([taskId])
+  @@index([projectId])
+  @@index([messageId])
+  @@index([announcementId])
+  @@index([taskUpdateId])
+  @@index([deletedAt])
+  @@map("attachments")
 }

@@ -149,4 +149,63 @@ Each person logs only their own work; the author comes from the session, never f
 | ------ | ------------ | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | GET    | `/dashboard` | Signed in | Live counts. Members: their assigned tasks (open, in review, revision required, overdue, due this week, completed this week), their active projects and minutes logged today. Admin: the same across all active projects. |
 
-Later endpoints (conversations, announcements, notifications, reports) follow the contracts in the master prompt and are added here when built.
+### Notifications (Stage 6)
+
+Saved after the change that caused them, then pushed live. The actor never gets a notification about their own action. Kept 180 days.
+
+| Method | Path                      | Auth      | Description                                                                                               |
+| ------ | ------------------------- | --------- | --------------------------------------------------------------------------------------------------------- |
+| GET    | `/notifications`          | Signed in | Your notifications, newest first. Query: `unread=true`, `since` (ISO time, catch-up), `page`, `pageSize`. |
+| POST   | `/notifications/:id/read` | Owner     | Mark one as read (others get 404).                                                                        |
+| POST   | `/notifications/read-all` | Signed in | Mark all as read.                                                                                         |
+| GET    | `/unread-counts`          | Signed in | `{ notifications, messages, announcements }` for the badges.                                              |
+
+Sent for: task assigned (assignees), submitted for review (Admin), approved / changes requested / reopened (assignees), comment (assignees and Admin), added to a project (the member), announcement published (Team Members), stored files over 20 GB (Admin).
+
+### Messages (Stage 6)
+
+A DIRECT conversation is visible only to its two people (not even the Admin can read it). A PROJECT conversation is visible to whoever can see the project. Anyone else gets 404. Conversations of archived projects, and direct conversations with a deactivated person, are read-only.
+
+| Method | Path                          | Auth            | Description                                                                                         |
+| ------ | ----------------------------- | --------------- | --------------------------------------------------------------------------------------------------- |
+| GET    | `/conversations`              | Signed in       | Your direct and project conversations with last message and unread count.                           |
+| POST   | `/conversations/direct`       | Signed in       | `{ userId }`. Opens the conversation with that person, creating it once.                            |
+| GET    | `/conversations/:id`          | Participant     | One conversation, with `canSend`.                                                                   |
+| GET    | `/conversations/:id/messages` | Participant     | Oldest first. `limit` (max 100), `before` (message id, older page) or `after` (ISO time, catch-up). |
+| POST   | `/conversations/:id/messages` | Participant     | `{ body?, attachmentIds? }` (body max 4000; text or a file required).                               |
+| POST   | `/conversations/:id/read`     | Participant     | Marks everything up to now as read. `204`.                                                          |
+| DELETE | `/messages/:id`               | Sender or Admin | Shows as "Message deleted"; its files are deleted too; recorded in the audit log. `204`.            |
+
+### Announcements (Stage 6)
+
+| Method | Path                         | Auth      | Description                                                                                         |
+| ------ | ---------------------------- | --------- | --------------------------------------------------------------------------------------------------- |
+| GET    | `/announcements`             | Signed in | Admin: all, `status` filter, with read counts. Team Member: published and not expired, with `read`. |
+| GET    | `/announcements/:id`         | Signed in | Drafts, archived and expired ones are 404 for Team Members.                                         |
+| POST   | `/announcements`             | Admin     | `{ title, body, expiresAt? }`. Creates a draft.                                                     |
+| PATCH  | `/announcements/:id`         | Admin     | Edit a draft or published announcement (not archived).                                              |
+| POST   | `/announcements/:id/publish` | Admin     | Draft → Published. Every active Team Member gets a notification and a read receipt row.             |
+| POST   | `/announcements/:id/archive` | Admin     | Published → Archived (stops showing).                                                               |
+| DELETE | `/announcements/:id`         | Admin     | Drafts only. `204`.                                                                                 |
+| POST   | `/announcements/:id/read`    | Signed in | A Team Member marks it read (also clears its notification).                                         |
+
+### Files (Stage 6)
+
+Allowed: PDF, PNG, JPG, WebP, Word, Excel, PowerPoint, TXT, CSV, ZIP; at most 25 MB. The type is taken from the file extension, never from the browser. Links expire after 5 minutes; there is no public URL.
+
+| Method | Path                        | Auth              | Description                                                                                                                                                                                                                           |
+| ------ | --------------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| POST   | `/attachments/upload-url`   | Signed in         | `{ ownerType, ownerId?, fileName, sizeBytes }`. TASK / PROJECT: anyone who can see it, while it can change. ANNOUNCEMENT: Admin. MESSAGE / TASK_UPDATE: no `ownerId`; attached when sent. Returns the upload method, URL and headers. |
+| POST   | `/attachments/:id/complete` | Uploader          | Confirms the file arrived with the declared size.                                                                                                                                                                                     |
+| GET    | `/attachments`              | Can see the owner | `ownerType` (TASK, PROJECT, ANNOUNCEMENT) and `ownerId`.                                                                                                                                                                              |
+| GET    | `/attachments/:id/download` | Can see the owner | `{ url, expiresAt }`. 404 for anyone else.                                                                                                                                                                                            |
+| DELETE | `/attachments/:id`          | Uploader or Admin | While the owner can change. Kept 30 days, then removed from storage. `204`.                                                                                                                                                           |
+| GET    | `/attachments/usage`        | Admin             | Total stored bytes and the 20 GB alert level.                                                                                                                                                                                         |
+
+Progress updates (`POST /tasks/:id/updates`) and messages accept `attachmentIds`: only the sender's own confirmed, unattached files of the matching type.
+
+### Realtime (Stage 6)
+
+Socket.IO at path `/realtime` on the API server, `auth: { token: <access token> }`. Server → browser only: `notification:new`, `message:new`, `message:deleted`, `conversation:read`, `announcement:published`. After reconnecting, the browser catches up with `GET /notifications?since=` and `GET /conversations/:id/messages?after=`.
+
+Report endpoints arrive with Stage 7 and are added here when built.
