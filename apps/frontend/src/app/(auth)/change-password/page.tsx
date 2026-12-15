@@ -27,7 +27,7 @@ export default function ChangePasswordPage() {
   return (
     <main className="flex min-h-screen items-center justify-center bg-surface px-4 py-12">
       <div className="w-full max-w-sm">
-        <Brand showTagline className="mb-8 justify-center" />
+        <Brand showTagline size="lg" className="mb-8 justify-center" />
         <div className="rounded-[var(--radius-card)] border border-border bg-white p-6 shadow-[var(--shadow-card)] sm:p-8">
           <div className="mb-5 flex items-center gap-3">
             <span className="flex size-9 items-center justify-center rounded-lg bg-royal-50 text-royal-700">
