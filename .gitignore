@@ -30,3 +30,7 @@ coverage/
 
 # Local file storage (development)
 .storage/
+
+# Database backups (npm run db:backup)
+backups/
+.storage.before-restore-*/

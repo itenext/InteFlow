@@ -13,10 +13,13 @@
     "npm": ">=11"
   },
   "scripts": {
+    "setup": "node scripts/setup-local.mjs",
     "build:shared": "npm run build -w @inteflow/shared",
     "dev": "npm run build:shared && concurrently -n api,web -c blue,magenta \"npm run start:dev -w @inteflow/backend\" \"npm run dev -w @inteflow/frontend\"",
     "dev:backend": "npm run build:shared && npm run start:dev -w @inteflow/backend",
     "dev:frontend": "npm run build:shared && npm run dev -w @inteflow/frontend",
+    "start": "concurrently -n api,web -c blue,magenta \"npm run start:prod -w @inteflow/backend\" \"npm run start -w @inteflow/frontend\"",
+    "local": "npm run db:deploy && npm run build && npm start",
     "build": "npm run build:shared && npm run build -w @inteflow/backend && npm run build -w @inteflow/frontend",
     "lint": "npm run lint --workspaces --if-present",
     "typecheck": "npm run build:shared && npm run typecheck --workspaces --if-present",
@@ -26,8 +29,11 @@
     "db:up": "docker compose --env-file .env -f infra/docker-compose.yml up -d --wait",
     "db:down": "docker compose --env-file .env -f infra/docker-compose.yml down",
     "db:migrate": "npm run prisma:migrate -w @inteflow/backend",
+    "db:deploy": "npm run prisma:deploy -w @inteflow/backend",
     "db:generate": "npm run prisma:generate -w @inteflow/backend",
     "db:studio": "npm run prisma:studio -w @inteflow/backend",
+    "db:backup": "node scripts/db-backup.mjs",
+    "db:restore": "node scripts/db-restore.mjs",
     "admin:create": "npm run admin:create -w @inteflow/backend --",
     "admin:reset-password": "npm run admin:reset-password -w @inteflow/backend"
   },
@@ -41,5 +47,8 @@
     "@scarf/scarf": false,
     "esbuild": false
   },
-  "packageManager": "npm@11.21.3"
+  "packageManager": "npm@11.21.3",
+  "overrides": {
+    "effect": "3.22.6"
+  }
 }

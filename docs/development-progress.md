@@ -1,15 +1,37 @@
 # Development progress
 
-| Stage | Name                                           | Status          |
-| ----- | ---------------------------------------------- | --------------- |
-| 1     | Foundation                                     | Done (merged)   |
-| 2     | Authentication and user management             | Done (merged)   |
-| 3     | Project management                             | Done (merged)   |
-| 4     | Task management and approval workflow          | Done (merged)   |
-| 5     | Team Member workspace                          | Done (merged)   |
-| 6     | Collaboration (messages, notifications, files) | Done (merged)   |
-| 7     | Reports and analytics                          | Done, in review |
-| 8     | Testing and deployment                         | Not started     |
+| Stage | Name                                           | Status        |
+| ----- | ---------------------------------------------- | ------------- |
+| 1     | Foundation                                     | Done (merged) |
+| 2     | Authentication and user management             | Done (merged) |
+| 3     | Project management                             | Done (merged) |
+| 4     | Task management and approval workflow          | Done (merged) |
+| 5     | Team Member workspace                          | Done (merged) |
+| 6     | Collaboration (messages, notifications, files) | Done (merged) |
+| 7     | Reports and analytics                          | Done (merged) |
+| 8     | Testing and deployment                         | In progress   |
+
+## Stage 8 — Local setup on your PC (part 1, 2026-12-15)
+
+Hosting and the domain are on hold (your decision): InteFlow runs on one PC first. No paid provider was chosen or signed up for.
+
+### Built
+
+- `npm run setup`: one-command first-time setup without Docker, safe to repeat. Checks Node.js and npm, creates `.env` with a random sign-in secret, creates the `inteflow` database user and database with the PostgreSQL superuser (new random database password saved to `.env`), applies migrations and creates the Admin account.
+- `npm run local` (update tables, build, start) and `npm start` (start the last build) for everyday use; `npm run db:deploy` applies migrations without the development tooling.
+- `npm run db:backup` / `npm run db:restore`: database plus uploaded files into `backups/`; restore asks for the database name, runs in one transaction and refuses `NODE_ENV=production`. Finds the PostgreSQL tools on Windows, macOS and Linux (or `PG_BIN`).
+- [docs/local-setup.md](local-setup.md): Windows step-by-step guide with expected output and troubleshooting; macOS and Linux notes. README rewritten around it.
+- Security: browser security headers on every page (Content Security Policy, no framing, no sniffing, referrer and permissions policies; HSTS only when served over HTTPS). Fixed the high-severity `effect` advisory (via Prisma) with an npm override: `npm audit --omit=dev` reports 0. `prisma` is now a runtime dependency so migrations run on a production install.
+
+### Verified
+
+- Setup on a fresh database through password-protected PostgreSQL: creates user, database, all 8 migrations and the Admin; re-run is a no-op; clear messages when PostgreSQL is not running or the superuser password is wrong.
+- Backup, change data, restore: data and files back as they were; a wrong confirmation changes nothing.
+- `npm run local`: production build starts, sign-in works over `http://localhost` (refresh cookie set), security headers present, no HSTS on localhost.
+
+### Still to do in Stage 8
+
+- Hosting, domain, email and file storage provider (on hold until you decide).
 
 ## Stage 7 — Reports, analytics and settings (2026-12-15)
 
