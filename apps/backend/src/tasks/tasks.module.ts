@@ -21,6 +21,6 @@ import { TasksService } from './tasks.service.js';
     OrgClockService,
     TaskRemindersService,
   ],
-  exports: [OrgClockService, TaskAccessService],
+  exports: [OrgClockService, TaskAccessService, TasksService],
 })
 export class TasksModule {}

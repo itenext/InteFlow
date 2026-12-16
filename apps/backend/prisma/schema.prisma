@@ -83,6 +83,11 @@ model User {
   sentMessages            Message[]               @relation("MessageSender")
   deletedMessages         Message[]               @relation("MessageDeletedBy")
   messageReactions        MessageReaction[]
+  organizedMeetings       Meeting[]               @relation("MeetingOrganizer")
+  minutesEdits            Meeting[]               @relation("MeetingMinutesBy")
+  meetingInvites          MeetingAttendee[]
+  meetingActionsAssigned  MeetingActionItem[]     @relation("MeetingActionAssignee")
+  meetingActionsCreated   MeetingActionItem[]     @relation("MeetingActionCreator")
   announcements           Announcement[]
   announcementReceipts    AnnouncementRecipient[]
   notifications           Notification[]          @relation("NotificationRecipient")
@@ -193,6 +198,7 @@ model Project {
 
   conversation Conversation?
   attachments  Attachment[]
+  meetings     Meeting[]
 
   @@index([status])
   @@index([ownerId])
@@ -297,6 +303,7 @@ model Task {
   reviews           TaskReview[]            @relation("TaskReviews")
   workLogs          WorkLog[]
   attachments       Attachment[]
+  meetingActionItem MeetingActionItem?
 
   @@unique([projectId, number])
   @@index([status])
@@ -559,6 +566,10 @@ enum NotificationType {
   TASK_UPDATE_POSTED
   MESSAGE_RECEIVED
   MENTIONED
+  MEETING_INVITED
+  MEETING_UPDATED
+  MEETING_CANCELLED
+  MEETING_REMINDER
 }
 
 /// In-app notifications. Kept for 180 days.
@@ -629,4 +640,82 @@ model Attachment {
   @@index([taskUpdateId])
   @@index([deletedAt])
   @@map("attachments")
+}
+
+// ---------------------------------------------------------------------------
+// Meetings (before going live)
+// ---------------------------------------------------------------------------
+
+enum MeetingResponse {
+  PENDING
+  ACCEPTED
+  DECLINED
+}
+
+/// A scheduled meeting with a pasted video link (no built-in video).
+/// Visible to its organizer, its attendees and the Admin.
+model Meeting {
+  id                 String    @id @default(uuid()) @db.Uuid
+  title              String    @db.VarChar(200)
+  agenda             String    @default("")
+  /// Optional: a project meeting (attendees must be able to see the project).
+  projectId          String?   @map("project_id") @db.Uuid
+  startsAt           DateTime  @map("starts_at") @db.Timestamptz(3)
+  endsAt             DateTime  @map("ends_at") @db.Timestamptz(3)
+  /// https link to Google Meet, Zoom, Teams, ...
+  videoUrl           String?   @map("video_url") @db.VarChar(500)
+  organizerId        String    @map("organizer_id") @db.Uuid
+  minutes            String?
+  minutesUpdatedAt   DateTime? @map("minutes_updated_at") @db.Timestamptz(3)
+  minutesUpdatedById String?   @map("minutes_updated_by_id") @db.Uuid
+  cancelledAt        DateTime? @map("cancelled_at") @db.Timestamptz(3)
+  /// Set once the "starts soon" reminder went out (cleared when moved).
+  reminderSentAt     DateTime? @map("reminder_sent_at") @db.Timestamptz(3)
+  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  project          Project?            @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  organizer        User                @relation("MeetingOrganizer", fields: [organizerId], references: [id], onDelete: Restrict)
+  minutesUpdatedBy User?               @relation("MeetingMinutesBy", fields: [minutesUpdatedById], references: [id], onDelete: Restrict)
+  attendees        MeetingAttendee[]
+  actionItems      MeetingActionItem[]
+
+  @@index([startsAt])
+  @@index([organizerId, startsAt])
+  @@map("meetings")
+}
+
+model MeetingAttendee {
+  meetingId   String          @map("meeting_id") @db.Uuid
+  userId      String          @map("user_id") @db.Uuid
+  response    MeetingResponse @default(PENDING)
+  respondedAt DateTime?       @map("responded_at") @db.Timestamptz(3)
+
+  meeting Meeting @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@id([meetingId, userId])
+  @@index([userId])
+  @@map("meeting_attendees")
+}
+
+/// A follow-up noted in the minutes. The Admin can turn it into a task.
+model MeetingActionItem {
+  id          String    @id @default(uuid()) @db.Uuid
+  meetingId   String    @map("meeting_id") @db.Uuid
+  text        String    @db.VarChar(500)
+  assigneeId  String?   @map("assignee_id") @db.Uuid
+  dueDate     DateTime? @map("due_date") @db.Date
+  /// Set once turned into a task.
+  taskId      String?   @unique @map("task_id") @db.Uuid
+  createdById String    @map("created_by_id") @db.Uuid
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  meeting   Meeting @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+  assignee  User?   @relation("MeetingActionAssignee", fields: [assigneeId], references: [id], onDelete: Restrict)
+  createdBy User    @relation("MeetingActionCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  task      Task?   @relation(fields: [taskId], references: [id], onDelete: Restrict)
+
+  @@index([meetingId, createdAt])
+  @@map("meeting_action_items")
 }

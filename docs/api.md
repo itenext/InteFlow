@@ -186,6 +186,26 @@ A DIRECT conversation is visible only to its two people (not even the Admin can 
 | POST   | `/conversations/:id/read`     | Participant     | Marks everything up to now as read. `204`.                                                                                                                                                                                                                                                       |
 | DELETE | `/messages/:id`               | Sender or Admin | Shows as "Message deleted"; its files are deleted too; recorded in the audit log. `204`.                                                                                                                                                                                                         |
 
+### Meetings (before going live)
+
+A meeting is visible to its organizer, the people invited and the Admin; anyone else gets 404. There is no built-in video: the organizer pastes an `https` link (Google Meet, Zoom, Teams...). A project meeting can only invite active people who can see the project (the Admin and current members). Meetings never appear in a project's activity feed. Times are ISO instants; the app shows them in the person's timezone.
+
+| Method | Path                                      | Auth                       | Description                                                                                                                                                                                     |
+| ------ | ----------------------------------------- | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/meetings`                               | Signed in                  | `range=upcoming` (default, not ended yet, soonest first) or `past` (newest first), or `from` and `to` (ISO times, up to 62 days, for the calendar). Cancelled meetings are included and marked. |
+| GET    | `/meetings/people`                        | Signed in                  | Who can be invited. `projectId` (optional) limits it to that project's people.                                                                                                                  |
+| POST   | `/meetings`                               | Signed in                  | `{ title, startsAt, endsAt, agenda?, videoUrl?, projectId?, attendeeIds? }`. You are the organizer. Ends after it starts, at most 12 hours, not in the past. Invited people get a notification. |
+| GET    | `/meetings/:id`                           | Organizer, invited, Admin  | Detail with agenda, minutes, action items, `canEdit`, `canTakeMinutes`, `canCreateTasks`.                                                                                                       |
+| PATCH  | `/meetings/:id`                           | Organizer or Admin         | Any of the create fields except the project. Moving it or changing the link notifies everyone; newly invited people get an invitation.                                                          |
+| POST   | `/meetings/:id/cancel`                    | Organizer or Admin         | Marks it cancelled (kept) and tells everyone. Cancelled meetings are read-only.                                                                                                                 |
+| POST   | `/meetings/:id/respond`                   | Invited                    | `{ response: "ACCEPTED" \| "DECLINED" }`.                                                                                                                                                       |
+| PUT    | `/meetings/:id/minutes`                   | Organizer, invited, Admin  | `{ minutes }` (plain text, max 50,000). Records who edited last.                                                                                                                                |
+| POST   | `/meetings/:id/action-items`              | Organizer, invited, Admin  | `{ text, assigneeId?, dueDate? }`. The assignee must be someone who could be invited.                                                                                                           |
+| DELETE | `/meetings/:id/action-items/:itemId`      | Author, organizer or Admin | Not once it became a task.                                                                                                                                                                      |
+| POST   | `/meetings/:id/action-items/:itemId/task` | Admin                      | Creates a task from the item (title, due date; assigned to its person if they are a Team Member of the project). `{ projectId }` is required when the meeting has no project. Once per item.    |
+
+Reminders: 15 minutes before the start, the organizer and everyone invited who has not declined get "starts soon" (checked every minute, not in tests; once per meeting, again if it is moved). Notification types: `MEETING_INVITED`, `MEETING_UPDATED`, `MEETING_REMINDER` (all can be muted) and `MEETING_CANCELLED`.
+
 ### Announcements (Stage 6)
 
 | Method | Path                         | Auth      | Description                                                                                         |

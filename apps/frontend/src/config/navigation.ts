@@ -13,6 +13,7 @@ import {
   Settings,
   UserRound,
   Users,
+  Video,
   type LucideIcon,
 } from 'lucide-react';
 import type { Role } from '@inteflow/shared';
@@ -44,6 +45,7 @@ export const ADMIN_NAV: NavItem[] = [
     badge: 'messages',
   },
   { label: 'Calendar', href: '/calendar', icon: CalendarDays, stage: 4 },
+  { label: 'Meetings', href: '/meetings', icon: Video, stage: 7 },
   {
     label: 'Reports & Analytics',
     href: '/reports',
@@ -67,6 +69,7 @@ export const MEMBER_NAV: NavItem[] = [
   { label: 'My Work Logs', href: '/my-work-logs', icon: NotebookPen, stage: 5 },
   { label: 'My Activity', href: '/my-activity', icon: History, stage: 7 },
   { label: 'Calendar', href: '/calendar', icon: CalendarDays, stage: 5 },
+  { label: 'Meetings', href: '/meetings', icon: Video, stage: 7 },
   {
     label: 'Communication',
     href: '/communication',

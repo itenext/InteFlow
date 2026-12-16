@@ -214,6 +214,10 @@ export const NOTIFICATION_TYPES = [
   'TASK_UPDATE_POSTED',
   'MESSAGE_RECEIVED',
   'MENTIONED',
+  'MEETING_INVITED',
+  'MEETING_UPDATED',
+  'MEETING_CANCELLED',
+  'MEETING_REMINDER',
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 
@@ -285,6 +289,21 @@ export const NOTIFICATION_PREFERENCES: {
     description: 'When someone @mentions you in a message or a comment.',
   },
   {
+    type: 'MEETING_INVITED',
+    label: 'Meeting invitations',
+    description: 'When someone invites you to a meeting.',
+  },
+  {
+    type: 'MEETING_UPDATED',
+    label: 'Meeting changes',
+    description: 'When the time or link of a meeting you are in changes.',
+  },
+  {
+    type: 'MEETING_REMINDER',
+    label: 'Meeting reminders',
+    description: '15 minutes before a meeting you are in starts.',
+  },
+  {
     type: 'MESSAGE_RECEIVED',
     label: 'New messages',
     description:
@@ -308,7 +327,13 @@ export const NOTIFICATION_RETENTION_DAYS = 180;
 export interface NotificationView {
   id: string;
   type: NotificationType;
-  entityType: 'TASK' | 'PROJECT' | 'ANNOUNCEMENT' | 'CONVERSATION' | 'STORAGE';
+  entityType:
+    | 'TASK'
+    | 'PROJECT'
+    | 'ANNOUNCEMENT'
+    | 'CONVERSATION'
+    | 'MEETING'
+    | 'STORAGE';
   entityId: string | null;
   title: string;
   actor: UserRef | null;
@@ -328,6 +353,8 @@ export function notificationHref(
       return n.entityId ? `/projects/${n.entityId}` : '/notifications';
     case 'CONVERSATION':
       return n.entityId ? `/communication?c=${n.entityId}` : '/communication';
+    case 'MEETING':
+      return n.entityId ? `/meetings/${n.entityId}` : '/meetings';
     case 'ANNOUNCEMENT':
       return role === 'ADMIN'
         ? '/communication?tab=announcements'

@@ -51,6 +51,9 @@ Production applies migrations with `npm run prisma:deploy -w @inteflow/backend` 
 | `conversations`           | 6     | DIRECT (two people, `direct_key` = both ids sorted, unique) or PROJECT (one per project, `project_id` unique). `last_message_at` orders the list.                                                                                                           |
 | `conversation_members`    | 6     | Who is in a direct conversation, and `last_read_at` for unread counts (for project conversations a row is created on first read; access follows project membership).                                                                                        |
 | `messages`                | 6     | Body (max 4000), sender, soft delete with `deleted_by_id`. Chat pack: `parent_id` (thread reply, one level), `mention_ids` (people mentioned, checked against who can read the conversation).                                                               |
+| `meetings`                | Meet  | Title, agenda, optional project, `starts_at` / `ends_at`, `video_url` (https only), organizer, minutes (with who and when last edited), `cancelled_at`, `reminder_sent_at`. Never deleted.                                                                  |
+| `meeting_attendees`       | Meet  | Who is invited (primary key meeting + user) and their reply: PENDING, ACCEPTED, DECLINED.                                                                                                                                                                   |
+| `meeting_action_items`    | Meet  | Follow-ups from the minutes: text, optional assignee and due date, and `task_id` (unique) once the Admin turned it into a task.                                                                                                                             |
 | `message_reactions`       | Chat  | One row per message, person and emoji (primary key of all three).                                                                                                                                                                                           |
 | `announcements`           | 6     | Admin announcements: DRAFT, PUBLISHED, ARCHIVED, `published_at`, optional `expires_at`.                                                                                                                                                                     |
 | `announcement_recipients` | 6     | One row per Team Member at publishing, with `read_at`.                                                                                                                                                                                                      |
@@ -67,6 +70,11 @@ Reports read the existing tables; Stage 7 adds no report tables.
 Chat pack migration (before going live):
 
 - `20261216075320_mentions_threads_reactions` adds `messages.parent_id` (with an index on `parent_id, created_at`), `messages.mention_ids`, `task_comments.mention_ids`, the table `message_reactions` and the notification type `MENTIONED`.
+
+Meetings migrations (before going live):
+
+- `20261216081024_meetings` adds the tables `meetings`, `meeting_attendees`, `meeting_action_items`, the enum `MeetingResponse` and the notification types `MEETING_INVITED`, `MEETING_UPDATED`, `MEETING_CANCELLED`, `MEETING_REMINDER`.
+- `20261216081034_meetings_checks` adds CHECKs: a meeting ends after it starts, titles and action items are not blank, video links start with `https://`.
 
 ### Database safeguards
 

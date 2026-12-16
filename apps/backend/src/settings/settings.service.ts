@@ -277,6 +277,12 @@ export function describeAudit(
       return `archived the announcement ${title}`.trim();
     case 'announcement.deleted':
       return `deleted the announcement ${title}`.trim();
+    case 'meeting.created':
+      return `scheduled the meeting ${title}`.trim();
+    case 'meeting.updated':
+      return `changed the meeting ${title}`.trim();
+    case 'meeting.cancelled':
+      return `cancelled the meeting ${title}`.trim();
     case 'settings.updated': {
       const fields = Array.isArray(meta.fields)
         ? (meta.fields as string[])
