@@ -11,6 +11,25 @@
 | 7     | Reports and analytics                          | Done (merged) |
 | 8     | Testing and deployment                         | In progress   |
 
+## Before going live — Meetings (2026-12-16)
+
+Second of three feature packs (after the team chat pack, before Project docs). No built-in video and no email: those need paid services and wait for the hosting decision.
+
+### Built
+
+- Meetings page (sidebar, for everyone): upcoming and past meetings by day, with time, project, people and a Join button.
+- Schedule a meeting: title, optional project, date, start and end (in your profile timezone), a pasted Google Meet / Zoom / Teams link (https only), agenda and who to invite. A project meeting can only invite people in that project.
+- Meeting page: agenda, Going / Not going replies, people with online dots, minutes anyone in the meeting can write, and action items (text, person, due date). The Admin turns an action item into a task in one click (assigned to its person when they are in the project); the task ref shows on the item.
+- Edit and cancel (organizer or Admin). Cancelled meetings stay, marked.
+- Notifications: invited, moved or new link, cancelled, and a reminder 15 minutes before (first three can be muted in My Profile).
+- Calendar shows your meetings with their start time, next to task due dates and milestones.
+- Meetings are private to the people invited and the Admin, and stay out of project activity feeds.
+
+### Verified
+
+- 4 new end-to-end tests: visibility (organizer, invited, Admin; 404 for others), invite rules for project meetings, time and link validation, edit/cancel permissions and their notifications, replies, minutes, action items, Admin-only task creation (once, with assignee and due date, project required without one), reminders sent once and again after a move. Full suite passes.
+- Admin and Team Member in two browsers, light and dark: schedule, reply, minutes, action item, create task, list and calendar.
+
 ## Before going live — Team chat pack (2026-12-16)
 
 First of three feature packs added before deployment (then Meetings, then Project docs). Attendance stays on hold.

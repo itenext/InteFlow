@@ -2,8 +2,12 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { ChevronLeft, ChevronRight, Flag } from 'lucide-react';
-import { todayInTimezone, type CalendarItem } from '@inteflow/shared';
+import { ChevronLeft, ChevronRight, Flag, Video } from 'lucide-react';
+import {
+  todayInTimezone,
+  type CalendarItem,
+  type MeetingSummary,
+} from '@inteflow/shared';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -11,7 +15,19 @@ import { useAuth } from '@/contexts/auth-context';
 import { cn } from '@/lib/cn';
 import { formatDay } from '@/lib/format';
 import { errorMessage } from '@/services/api-client';
+import * as meetingsApi from '@/services/meetings.api';
 import * as tasksApi from '@/services/tasks.api';
+import { formatTime, fromZoned, toZoned } from '@/lib/zoned-time';
+
+/** A day's entry: a meeting (with its time) or a due task or milestone. */
+type Entry =
+  | { kind: 'meeting'; date: string; meeting: MeetingSummary }
+  | { kind: 'item'; date: string; item: CalendarItem };
+
+const entryKey = (e: Entry) =>
+  e.kind === 'meeting'
+    ? `meeting-${e.meeting.id}`
+    : `${e.item.kind}-${e.item.id}`;
 
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
@@ -45,6 +61,7 @@ export function CalendarView() {
     month: Number(today.slice(5, 7)) - 1,
   }));
   const [items, setItems] = useState<CalendarItem[] | null>(null);
+  const [meetings, setMeetings] = useState<MeetingSummary[]>([]);
   const [error, setError] = useState<string | null>(null);
 
   const days = useMemo(() => monthGrid(cursor.year, cursor.month), [cursor]);
@@ -61,18 +78,41 @@ export function CalendarView() {
         setError(null);
       })
       .catch((err) => active && setError(errorMessage(err)));
+    meetingsApi
+      .listMeetings({
+        from: fromZoned(from, '00:00', user?.timezone),
+        to: fromZoned(to, '23:59', user?.timezone),
+      })
+      .then((list) => active && setMeetings(list.filter((m) => !m.cancelled)))
+      .catch(() => active && setMeetings([]));
     return () => {
       active = false;
     };
-  }, [from, to]);
+  }, [from, to, user?.timezone]);
 
+  // Meetings first (by time), then what is due that day.
+  const entries = useMemo<Entry[]>(
+    () => [
+      ...meetings.map((meeting) => ({
+        kind: 'meeting' as const,
+        date: toZoned(meeting.startsAt, user?.timezone).date,
+        meeting,
+      })),
+      ...(items ?? []).map((item) => ({
+        kind: 'item' as const,
+        date: item.date,
+        item,
+      })),
+    ],
+    [items, meetings, user?.timezone],
+  );
   const byDay = useMemo(() => {
-    const map = new Map<string, CalendarItem[]>();
-    for (const item of items ?? []) {
-      map.set(item.date, [...(map.get(item.date) ?? []), item]);
+    const map = new Map<string, Entry[]>();
+    for (const entry of entries) {
+      map.set(entry.date, [...(map.get(entry.date) ?? []), entry]);
     }
     return map;
-  }, [items]);
+  }, [entries]);
 
   const monthLabel = new Intl.DateTimeFormat('en-IN', {
     month: 'long',
@@ -87,11 +127,13 @@ export function CalendarView() {
     });
 
   const inMonth = (d: Date) => d.getUTCMonth() === cursor.month;
-  const monthItems = (items ?? []).filter((i) =>
-    i.date.startsWith(
-      `${cursor.year}-${String(cursor.month + 1).padStart(2, '0')}`,
-    ),
-  );
+  const monthItems = entries
+    .filter((i) =>
+      i.date.startsWith(
+        `${cursor.year}-${String(cursor.month + 1).padStart(2, '0')}`,
+      ),
+    )
+    .sort((a, b) => a.date.localeCompare(b.date));
 
   return (
     <div className="space-y-6">
@@ -101,7 +143,7 @@ export function CalendarView() {
             Calendar
           </h1>
           <p className="mt-1 text-sm text-fg-muted">
-            Task due dates and milestones of active projects.
+            Your meetings, and task due dates and milestones of active projects.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -178,9 +220,9 @@ export function CalendarView() {
                   {d.getUTCDate()}
                 </p>
                 <ul className="space-y-1">
-                  {list.slice(0, 4).map((item) => (
-                    <li key={`${item.kind}-${item.id}`}>
-                      <ItemChip item={item} />
+                  {list.slice(0, 4).map((entry) => (
+                    <li key={entryKey(entry)}>
+                      <EntryChip entry={entry} />
                     </li>
                   ))}
                   {list.length > 4 && (
@@ -199,14 +241,14 @@ export function CalendarView() {
       <Card className="md:hidden">
         {items !== null && monthItems.length === 0 && (
           <p className="px-5 py-10 text-center text-sm text-fg-subtle">
-            Nothing due this month.
+            Nothing due and no meetings this month.
           </p>
         )}
         <ul className="divide-y divide-border">
-          {monthItems.map((item) => (
-            <li key={`${item.kind}-${item.id}`} className="space-y-1 px-4 py-3">
-              <p className="text-xs text-fg-subtle">{formatDay(item.date)}</p>
-              <ItemChip item={item} />
+          {monthItems.map((entry) => (
+            <li key={entryKey(entry)} className="space-y-1 px-4 py-3">
+              <p className="text-xs text-fg-subtle">{formatDay(entry.date)}</p>
+              <EntryChip entry={entry} />
             </li>
           ))}
         </ul>
@@ -215,6 +257,32 @@ export function CalendarView() {
         <p className="text-center text-sm text-fg-subtle">Loading…</p>
       )}
     </div>
+  );
+}
+
+function EntryChip({ entry }: { entry: Entry }) {
+  return entry.kind === 'meeting' ? (
+    <MeetingChip meeting={entry.meeting} />
+  ) : (
+    <ItemChip item={entry.item} />
+  );
+}
+
+function MeetingChip({ meeting }: { meeting: MeetingSummary }) {
+  const { user } = useAuth();
+  const time = formatTime(meeting.startsAt, user?.timezone);
+  return (
+    <Link
+      href={`/meetings/${meeting.id}`}
+      title={`Meeting at ${time}: ${meeting.title}`}
+      className="flex items-center gap-1 rounded bg-violet-50 px-1.5 py-0.5 text-[11px] text-violet-800 ring-1 ring-inset ring-violet-600/20 hover:brightness-95"
+    >
+      <Video className="size-3 shrink-0" aria-hidden="true" />
+      <span className="shrink-0 whitespace-nowrap tabular-nums opacity-80">
+        {time}
+      </span>
+      <span className="truncate">{meeting.title}</span>
+    </Link>
   );
 }
 

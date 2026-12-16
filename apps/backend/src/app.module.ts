@@ -13,6 +13,7 @@ import {
 import { validateEnv, type Env } from './config/env.validation.js';
 import { DatabaseModule } from './database/database.module.js';
 import { HealthModule } from './health/health.module.js';
+import { MeetingsModule } from './meetings/meetings.module.js';
 import { NotificationsModule } from './notifications/notifications.module.js';
 import { ProjectsModule } from './projects/projects.module.js';
 import { RealtimeModule } from './realtime/realtime.module.js';
@@ -60,6 +61,7 @@ const FIFTEEN_MINUTES_MS = 15 * 60 * 1000;
     TasksModule,
     WorkspaceModule,
     CollaborationModule,
+    MeetingsModule,
     ReportsModule,
     SettingsModule,
   ],

@@ -3,6 +3,10 @@
 import {
   AlarmClock,
   AtSign,
+  CalendarClock,
+  CalendarPlus,
+  CalendarX2,
+  CalendarSync,
   Bell,
   CalendarX,
   CircleCheck,
@@ -36,6 +40,10 @@ const ICONS: Record<NotificationType, typeof Bell> = {
   TASK_UPDATE_POSTED: NotebookPen,
   MESSAGE_RECEIVED: MessagesSquare,
   MENTIONED: AtSign,
+  MEETING_INVITED: CalendarPlus,
+  MEETING_UPDATED: CalendarSync,
+  MEETING_CANCELLED: CalendarX2,
+  MEETING_REMINDER: CalendarClock,
 };
 
 /** One notification row (used in the bell and on the Notifications page). */
