@@ -16,6 +16,7 @@ import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import type {
   ApiSuccess,
   CalendarItem,
+  LabelView,
   TaskAssignmentHistoryView,
   MentionCandidate,
   TaskCommentView,
@@ -42,7 +43,15 @@ import {
   ReviewTaskDto,
   SubmitTaskDto,
 } from './dto/workflow.dto.js';
+import {
+  AddDependencyDto,
+  ChecklistItemDto,
+  LabelDto,
+  SetLabelsDto,
+  UpdateChecklistItemDto,
+} from './dto/task-extras.dto.js';
 import { TaskDiscussionService } from './task-discussion.service.js';
+import { TaskExtrasService } from './task-extras.service.js';
 import { TaskWorkflowService } from './task-workflow.service.js';
 import { TasksService } from './tasks.service.js';
 
@@ -61,6 +70,7 @@ export class TasksController {
     private readonly tasks: TasksService,
     private readonly workflow: TaskWorkflowService,
     private readonly discussion: TaskDiscussionService,
+    private readonly extras: TaskExtrasService,
   ) {}
 
   @Get()
@@ -114,6 +124,89 @@ export class TasksController {
     @Body() dto: SetAssigneesDto,
   ): Promise<TaskDetail> {
     return this.tasks.setAssignees(actor, id, dto.userIds);
+  }
+
+  // ----- Checklist, links, labels, watching -----
+
+  @Post(':id/checklist')
+  @ApiOperation({ summary: 'Add a checklist item (assignees, Admin)' })
+  addChecklistItem(
+    @CurrentUser() actor: AuthUser,
+    @Id() id: string,
+    @Body() dto: ChecklistItemDto,
+  ): Promise<TaskDetail> {
+    return this.extras.addChecklistItem(actor, id, dto.text);
+  }
+
+  @Patch(':id/checklist/:itemId')
+  @ApiOperation({
+    summary: 'Tick, untick or rename an item (assignees, Admin)',
+  })
+  updateChecklistItem(
+    @CurrentUser() actor: AuthUser,
+    @Id() id: string,
+    @Param('itemId', ParseUUIDPipe) itemId: string,
+    @Body() dto: UpdateChecklistItemDto,
+  ): Promise<TaskDetail> {
+    return this.extras.updateChecklistItem(actor, id, itemId, dto);
+  }
+
+  @Delete(':id/checklist/:itemId')
+  @ApiOperation({ summary: 'Remove a checklist item (assignees, Admin)' })
+  removeChecklistItem(
+    @CurrentUser() actor: AuthUser,
+    @Id() id: string,
+    @Param('itemId', ParseUUIDPipe) itemId: string,
+  ): Promise<TaskDetail> {
+    return this.extras.removeChecklistItem(actor, id, itemId);
+  }
+
+  @Roles('ADMIN')
+  @Post(':id/blocked-by')
+  @ApiOperation({ summary: 'Mark the task as waiting on another (Admin)' })
+  addDependency(
+    @CurrentUser() actor: AuthUser,
+    @Id() id: string,
+    @Body() dto: AddDependencyDto,
+  ): Promise<TaskDetail> {
+    return this.extras.addDependency(actor, id, dto.taskId);
+  }
+
+  @Roles('ADMIN')
+  @Delete(':id/blocked-by/:blockerId')
+  @ApiOperation({ summary: 'Remove a "blocked by" link (Admin)' })
+  removeDependency(
+    @CurrentUser() actor: AuthUser,
+    @Id() id: string,
+    @Param('blockerId', ParseUUIDPipe) blockerId: string,
+  ): Promise<TaskDetail> {
+    return this.extras.removeDependency(actor, id, blockerId);
+  }
+
+  @Roles('ADMIN')
+  @Put(':id/labels')
+  @ApiOperation({ summary: 'Set the labels (Admin)' })
+  setLabels(
+    @CurrentUser() actor: AuthUser,
+    @Id() id: string,
+    @Body() dto: SetLabelsDto,
+  ): Promise<TaskDetail> {
+    return this.extras.setLabels(actor, id, dto.labelIds);
+  }
+
+  @Put(':id/watch')
+  @ApiOperation({ summary: 'Watch the task (get its comments and reviews)' })
+  watch(@CurrentUser() actor: AuthUser, @Id() id: string): Promise<TaskDetail> {
+    return this.extras.watch(actor, id, true);
+  }
+
+  @Delete(':id/watch')
+  @ApiOperation({ summary: 'Stop watching the task' })
+  unwatch(
+    @CurrentUser() actor: AuthUser,
+    @Id() id: string,
+  ): Promise<TaskDetail> {
+    return this.extras.watch(actor, id, false);
   }
 
   // ----- Workflow -----
@@ -294,5 +387,56 @@ export class CalendarController {
     @Query() query: CalendarQuery,
   ): Promise<CalendarItem[]> {
     return this.calendar.items(actor, query);
+  }
+}
+
+/** Labels belong to a project. Everyone in it sees them; the Admin manages them. */
+@ApiTags('Labels')
+@ApiBearerAuth()
+@Controller()
+export class LabelsController {
+  constructor(private readonly extras: TaskExtrasService) {}
+
+  @Get('projects/:projectId/labels')
+  @ApiOperation({ summary: "A project's labels" })
+  list(
+    @CurrentUser() actor: AuthUser,
+    @Param('projectId', ParseUUIDPipe) projectId: string,
+  ): Promise<LabelView[]> {
+    return this.extras.listLabels(actor, projectId);
+  }
+
+  @Roles('ADMIN')
+  @Post('projects/:projectId/labels')
+  @ApiOperation({ summary: 'Add a label (Admin)' })
+  create(
+    @CurrentUser() actor: AuthUser,
+    @Param('projectId', ParseUUIDPipe) projectId: string,
+    @Body() dto: LabelDto,
+  ): Promise<LabelView[]> {
+    return this.extras.createLabel(actor, projectId, dto);
+  }
+
+  @Roles('ADMIN')
+  @Patch('labels/:id')
+  @ApiOperation({ summary: 'Rename or recolour a label (Admin)' })
+  update(
+    @CurrentUser() actor: AuthUser,
+    @Id() id: string,
+    @Body() dto: LabelDto,
+  ): Promise<LabelView[]> {
+    return this.extras.updateLabel(actor, id, dto);
+  }
+
+  @Roles('ADMIN')
+  @Delete('labels/:id')
+  @ApiOperation({
+    summary: 'Delete a label (removes it from its tasks; Admin)',
+  })
+  remove(
+    @CurrentUser() actor: AuthUser,
+    @Id() id: string,
+  ): Promise<LabelView[]> {
+    return this.extras.deleteLabel(actor, id);
   }
 }

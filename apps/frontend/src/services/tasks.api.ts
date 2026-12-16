@@ -1,11 +1,14 @@
 import type {
   ApiSuccess,
   CalendarItem,
+  LabelColor,
+  LabelView,
   MentionCandidate,
   Priority,
   TaskAssignmentHistoryView,
   TaskCommentView,
   TaskDetail,
+  TaskRecurrence,
   TaskReviewView,
   TaskStatus,
   TaskSummary,
@@ -18,6 +21,7 @@ export type TaskSort = 'updated' | 'due' | 'priority' | 'created';
 export interface ListTasksParams {
   search?: string;
   projectId?: string;
+  labelId?: string;
   status?: TaskStatus | '';
   scope?: 'open' | 'all';
   priority?: Priority | '';
@@ -36,6 +40,7 @@ export interface TaskInput {
   dueDate: string | null;
   estimateHours: number | null;
   milestoneId: string | null;
+  recurrence: TaskRecurrence | null;
 }
 
 const send = (method: string, body?: unknown): RequestInit => ({
@@ -62,7 +67,11 @@ export function getTask(id: string): Promise<TaskDetail> {
 }
 
 export function createTask(
-  input: TaskInput & { projectId: string; assigneeIds: string[] },
+  input: TaskInput & {
+    projectId: string;
+    assigneeIds: string[];
+    labelIds: string[];
+  },
 ): Promise<TaskDetail> {
   return apiRequest('/tasks', send('POST', input));
 }
@@ -164,3 +173,60 @@ export const calendar = (
   projectId?: string,
 ): Promise<CalendarItem[]> =>
   apiRequest(`/calendar?${toQuery({ from, to, projectId })}`);
+
+// ----- Checklist, links, labels, watching -----
+
+export const addChecklistItem = (
+  id: string,
+  text: string,
+): Promise<TaskDetail> =>
+  apiRequest(`/tasks/${id}/checklist`, send('POST', { text }));
+
+export const updateChecklistItem = (
+  id: string,
+  itemId: string,
+  input: { text?: string; done?: boolean },
+): Promise<TaskDetail> =>
+  apiRequest(`/tasks/${id}/checklist/${itemId}`, send('PATCH', input));
+
+export const removeChecklistItem = (
+  id: string,
+  itemId: string,
+): Promise<TaskDetail> =>
+  apiRequest(`/tasks/${id}/checklist/${itemId}`, send('DELETE'));
+
+export const addBlocker = (id: string, taskId: string): Promise<TaskDetail> =>
+  apiRequest(`/tasks/${id}/blocked-by`, send('POST', { taskId }));
+
+export const removeBlocker = (
+  id: string,
+  blockerId: string,
+): Promise<TaskDetail> =>
+  apiRequest(`/tasks/${id}/blocked-by/${blockerId}`, send('DELETE'));
+
+export const setTaskLabels = (
+  id: string,
+  labelIds: string[],
+): Promise<TaskDetail> =>
+  apiRequest(`/tasks/${id}/labels`, send('PUT', { labelIds }));
+
+export const setWatching = (id: string, on: boolean): Promise<TaskDetail> =>
+  apiRequest(`/tasks/${id}/watch`, send(on ? 'PUT' : 'DELETE'));
+
+export const listLabels = (projectId: string): Promise<LabelView[]> =>
+  apiRequest(`/projects/${projectId}/labels`);
+
+export const createLabel = (
+  projectId: string,
+  input: { name: string; color: LabelColor },
+): Promise<LabelView[]> =>
+  apiRequest(`/projects/${projectId}/labels`, send('POST', input));
+
+export const updateLabel = (
+  labelId: string,
+  input: { name: string; color: LabelColor },
+): Promise<LabelView[]> =>
+  apiRequest(`/labels/${labelId}`, send('PATCH', input));
+
+export const deleteLabel = (labelId: string): Promise<LabelView[]> =>
+  apiRequest(`/labels/${labelId}`, send('DELETE'));

@@ -24,6 +24,7 @@ import type { AuthUser } from '../auth/auth-user.js';
 import { userRefSelect } from '../projects/project.mapper.js';
 import type { CommentDto, CreateTaskUpdateDto } from './dto/workflow.dto.js';
 import { taskRef } from './task.mapper.js';
+import { TaskExtrasService } from './task-extras.service.js';
 import { TasksService } from './tasks.service.js';
 
 /** Progress updates (by assignees) and comments (by anyone who can see). */
@@ -35,6 +36,7 @@ export class TaskDiscussionService {
     private readonly audit: AuditService,
     private readonly notifications: NotificationsService,
     private readonly mentions: MentionsService,
+    private readonly extras: TaskExtrasService,
   ) {}
 
   /** Who can be @mentioned on a task: everyone who can see it. */
@@ -197,8 +199,11 @@ export class TaskDiscussionService {
     await this.notifications.notify({
       // Mentioned people already got a notification for this comment.
       userIds: [
-        ...task.assignees.map((a) => a.userId),
-        ...admins.map((a) => a.id),
+        ...new Set([
+          ...task.assignees.map((a) => a.userId),
+          ...admins.map((a) => a.id),
+          ...(await this.extras.watcherIds(taskId, task.projectId)),
+        ]),
       ].filter((id) => !mentioned.has(id)),
       type: 'TASK_COMMENTED',
       entityType: 'TASK',

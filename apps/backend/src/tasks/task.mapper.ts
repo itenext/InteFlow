@@ -1,6 +1,9 @@
 import {
   isTaskOverdue,
+  type ChecklistItemView,
+  type LabelView,
   type TaskAssigneeView,
+  type TaskLinkView,
   type TaskDetail,
   type TaskSummary,
   type UserRef,
@@ -18,7 +21,16 @@ export const taskInclude = {
     },
     orderBy: { assignedAt: 'asc' },
   },
+  labels: {
+    select: { label: { select: { id: true, name: true, color: true } } },
+  },
+  checklist: { select: { doneAt: true } },
+  blockedBy: { select: { blockedBy: { select: { status: true } } } },
 } satisfies Prisma.TaskInclude;
+
+const linkSelect = {
+  select: { id: true, number: true, title: true, status: true },
+} as const;
 
 export type TaskWithRelations = Prisma.TaskGetPayload<{
   include: typeof taskInclude;
@@ -27,6 +39,21 @@ export type TaskWithRelations = Prisma.TaskGetPayload<{
 export const taskDetailInclude = {
   ...taskInclude,
   createdBy: userRefSelect,
+  checklist: {
+    include: { doneBy: userRefSelect },
+    orderBy: [{ position: 'asc' }, { createdAt: 'asc' }],
+  },
+  blockedBy: {
+    select: { blockedBy: linkSelect, createdAt: true },
+    orderBy: { createdAt: 'asc' },
+  },
+  blocking: {
+    select: { task: linkSelect, createdAt: true },
+    orderBy: { createdAt: 'asc' },
+  },
+  watchers: { include: { user: userRefSelect }, orderBy: { createdAt: 'asc' } },
+  recurredFrom: linkSelect,
+  nextOccurrence: linkSelect,
 } satisfies Prisma.TaskInclude;
 
 export type TaskWithDetail = Prisma.TaskGetPayload<{
@@ -79,6 +106,18 @@ export function toTaskSummary(
       ...userRef(a.user),
       progressPct: assigneeProgress(task, progressByUser, a.userId),
     })),
+    labels: task.labels
+      .map((l) => l.label as LabelView)
+      .sort((a, b) => a.name.localeCompare(b.name)),
+    checklist:
+      task.checklist.length === 0
+        ? null
+        : {
+            done: task.checklist.filter((i) => i.doneAt !== null).length,
+            total: task.checklist.length,
+          },
+    blocked: task.blockedBy.some((d) => d.blockedBy.status !== 'COMPLETED'),
+    recurrence: task.recurrence,
     submittedAt: task.submittedAt?.toISOString() ?? null,
     completedAt: task.completedAt?.toISOString() ?? null,
     updatedAt: task.updatedAt.toISOString(),
@@ -90,7 +129,26 @@ export function toTaskDetail(
   today: string,
   progressByUser: Map<string, number> | undefined,
   allowedActions: TaskDetail['allowedActions'],
+  viewerId: string,
 ): TaskDetail {
+  const link = (t: {
+    id: string;
+    number: number;
+    title: string;
+    status: TaskLinkView['status'];
+  }): TaskLinkView => ({
+    id: t.id,
+    ref: `${task.project.key}-${t.number}`,
+    title: t.title,
+    status: t.status,
+  });
+  const checklistItems: ChecklistItemView[] = task.checklist.map((i) => ({
+    id: i.id,
+    text: i.text,
+    done: i.doneAt !== null,
+    doneBy: (i.doneBy as UserRef | null) ?? null,
+    doneAt: i.doneAt?.toISOString() ?? null,
+  }));
   const summary = toTaskSummary(task, today, progressByUser);
   const assignees: TaskAssigneeView[] = task.assignees.map((a) => ({
     ...userRef(a.user),
@@ -106,6 +164,13 @@ export function toTaskDetail(
       task.estimateHours === null ? null : Number(task.estimateHours),
     createdBy: task.createdBy as UserRef,
     createdAt: task.createdAt.toISOString(),
+    checklistItems,
+    blockedBy: task.blockedBy.map((d) => link(d.blockedBy)),
+    blocking: task.blocking.map((d) => link(d.task)),
+    watchers: task.watchers.map((w) => w.user as UserRef),
+    watching: task.watchers.some((w) => w.userId === viewerId),
+    recurredFrom: task.recurredFrom ? link(task.recurredFrom) : null,
+    nextOccurrence: task.nextOccurrence ? link(task.nextOccurrence) : null,
     allowedActions,
   };
 }

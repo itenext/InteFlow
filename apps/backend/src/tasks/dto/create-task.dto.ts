@@ -15,7 +15,11 @@ import {
   MinLength,
   ValidateIf,
 } from 'class-validator';
-import type { Priority } from '@inteflow/shared';
+import {
+  LABELS_PER_TASK_MAX,
+  TaskRecurrence,
+  type Priority,
+} from '@inteflow/shared';
 import { PRIORITIES } from '../../projects/dto/create-project.dto.js';
 import {
   DATE_ONLY,
@@ -71,6 +75,18 @@ export class TaskFieldsDto {
   @ValidateIf((_, value) => value !== null)
   @IsUUID()
   milestoneId?: string | null;
+
+  @ApiProperty({
+    required: false,
+    nullable: true,
+    enum: Object.values(TaskRecurrence),
+    description: 'Repeats when approved. Needs a due date.',
+  })
+  @IsOptional()
+  @Transform(emptyToNull)
+  @ValidateIf((_, value) => value !== null)
+  @IsIn(Object.values(TaskRecurrence))
+  recurrence?: TaskRecurrence | null;
 }
 
 export class CreateTaskDto extends TaskFieldsDto {
@@ -95,6 +111,17 @@ export class CreateTaskDto extends TaskFieldsDto {
   @ArrayMaxSize(9)
   @IsUUID('all', { each: true })
   assigneeIds?: string[];
+
+  @ApiProperty({
+    required: false,
+    type: [String],
+    description: 'Labels of the project',
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(LABELS_PER_TASK_MAX)
+  @IsUUID('all', { each: true })
+  labelIds?: string[];
 }
 
 export class UpdateTaskDto extends TaskFieldsDto {

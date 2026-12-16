@@ -66,6 +66,7 @@ export class TasksService {
         this.access.visibleWhere(actor),
         query.projectId ? { projectId: query.projectId } : {},
         query.milestoneId ? { milestoneId: query.milestoneId } : {},
+        query.labelId ? { labels: { some: { labelId: query.labelId } } } : {},
         query.status ? { status: query.status } : {},
         query.scope === 'open' ? { status: { not: 'COMPLETED' } } : {},
         query.priority ? { priority: query.priority } : {},
@@ -118,8 +119,10 @@ export class TasksService {
 
   async create(actor: AuthUser, dto: CreateTaskDto): Promise<TaskDetail> {
     assertTaskDates(dto.startDate, dto.dueDate);
+    assertRecurrence(dto.recurrence, dto.dueDate);
     await this.projects.getEditable(dto.projectId);
     const assigneeIds = [...new Set(dto.assigneeIds ?? [])];
+    const labelIds = [...new Set(dto.labelIds ?? [])];
 
     const created = await this.prisma.$transaction(async (tx) => {
       await requireMilestoneInProject(tx, dto.projectId, dto.milestoneId);
@@ -128,6 +131,12 @@ export class TasksService {
         dto.projectId,
         assigneeIds,
       );
+      const labelCount = await tx.projectLabel.count({
+        where: { id: { in: labelIds }, projectId: dto.projectId },
+      });
+      if (labelCount !== labelIds.length) {
+        throw new BadRequestException('Use labels of this project.');
+      }
       // Row-locking increment: two tasks never get the same number.
       const project = await tx.project.update({
         where: { id: dto.projectId },
@@ -145,7 +154,9 @@ export class TasksService {
           dueDate: dto.dueDate ? toDbDate(dto.dueDate) : null,
           estimateHours: dto.estimateHours ?? null,
           milestoneId: dto.milestoneId ?? null,
+          recurrence: dto.recurrence ?? null,
           createdById: actor.id,
+          labels: { create: labelIds.map((labelId) => ({ labelId })) },
           assignees: {
             create: assigneeIds.map((userId) => ({
               userId,
@@ -194,6 +205,10 @@ export class TasksService {
     const dueDate =
       dto.dueDate === undefined ? fromDbDate(task.dueDate) : dto.dueDate;
     assertTaskDates(startDate, dueDate);
+    assertRecurrence(
+      dto.recurrence === undefined ? task.recurrence : dto.recurrence,
+      dueDate,
+    );
 
     const before = auditView(task);
     await this.prisma.$transaction(async (tx) => {
@@ -210,6 +225,7 @@ export class TasksService {
           dueDate: dueDate ? toDbDate(dueDate) : null,
           estimateHours: dto.estimateHours,
           milestoneId: dto.milestoneId,
+          recurrence: dto.recurrence,
         },
         include: { project: { select: { key: true } } },
       });
@@ -401,6 +417,7 @@ export class TasksService {
       today,
       progress.get(task.id),
       this.actionsFor(actor, task),
+      actor.id,
     );
   }
 }
@@ -439,6 +456,17 @@ function orderBy(
   }
 }
 
+function assertRecurrence(
+  recurrence: string | null | undefined,
+  dueDate: string | null | undefined,
+): void {
+  if (recurrence && !dueDate) {
+    throw new BadRequestException(
+      'A repeating task needs a due date, so the next one can be planned.',
+    );
+  }
+}
+
 function auditView(task: {
   title: string;
   description: string | null;
@@ -447,6 +475,7 @@ function auditView(task: {
   dueDate: Date | null;
   estimateHours: Prisma.Decimal | null;
   milestoneId: string | null;
+  recurrence: string | null;
 }) {
   return {
     title: task.title,
@@ -457,6 +486,7 @@ function auditView(task: {
     estimateHours:
       task.estimateHours === null ? null : Number(task.estimateHours),
     milestoneId: task.milestoneId,
+    recurrence: task.recurrence,
   };
 }
 

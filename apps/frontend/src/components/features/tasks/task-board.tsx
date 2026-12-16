@@ -9,6 +9,7 @@ import {
 import { formatDay } from '@/lib/format';
 import { PriorityBadge } from '../projects/project-badges';
 import { AssigneeProgressList, OverdueBadge } from './task-badges';
+import { TaskMarkers } from './task-extras';
 
 const COLUMNS: TaskStatus[] = [
   'TODO',
@@ -69,6 +70,7 @@ export function TaskBoard({
                       <PriorityBadge priority={task.priority} />
                     </div>
                     <p className="text-sm font-medium text-fg">{task.title}</p>
+                    <TaskMarkers task={task} />
                     {showProject && (
                       <p className="text-xs text-fg-subtle">
                         {task.project.name}

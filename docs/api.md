@@ -126,6 +126,27 @@ A task is visible to the Admin and to current members of its project; anyone els
 
 Related rules: a project member who still has open tasks in a project cannot be removed from it, and a milestone with tasks cannot be deleted. Tasks of archived projects are read-only.
 
+### Checklists, links, labels, watching and repeating tasks (before going live)
+
+Task create and edit also take `recurrence` (`DAILY`, `WEEKLY`, `MONTHLY` or `null`; needs a due date) and, on create, `labelIds`. `GET /tasks` takes `labelId`. Task lists include `labels`, `checklist` (`{ done, total }` or null), `blocked` and `recurrence`; a task's detail adds `checklistItems`, `blockedBy`, `blocking`, `watchers`, `watching`, `recurredFrom` and `nextOccurrence`.
+
+| Method | Path                               | Auth                     | Description                                                                                                                                       |
+| ------ | ---------------------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| POST   | `/tasks/:id/checklist`             | Assignees, Admin         | `{ text }` (max 300; 50 items per task). Not on Completed tasks or archived projects.                                                             |
+| PATCH  | `/tasks/:id/checklist/:itemId`     | Assignees, Admin         | `{ text?, done? }`. Ticking records who and when.                                                                                                 |
+| DELETE | `/tasks/:id/checklist/:itemId`     | Assignees, Admin         | Removes an item.                                                                                                                                  |
+| POST   | `/tasks/:id/blocked-by`            | Admin                    | `{ taskId }`: this task waits on another task of the same project. Refuses itself, duplicates (409) and cycles.                                   |
+| DELETE | `/tasks/:id/blocked-by/:blockerId` | Admin                    | Removes the link.                                                                                                                                 |
+| PUT    | `/tasks/:id/labels`                | Admin                    | `{ labelIds }`: the full list (labels of the task's project, at most 10).                                                                         |
+| PUT    | `/tasks/:id/watch`                 | Anyone who sees the task | Watch: you get its comments and review results (approved, changes requested, reopened).                                                           |
+| DELETE | `/tasks/:id/watch`                 | Anyone who sees the task | Stop watching.                                                                                                                                    |
+| GET    | `/projects/:projectId/labels`      | Can see the project      | The project's labels.                                                                                                                             |
+| POST   | `/projects/:projectId/labels`      | Admin                    | `{ name, color }`. Names are unique per project (ignoring case, 409); colours: gray, red, orange, amber, emerald, sky, royal, violet. At most 30. |
+| PATCH  | `/labels/:id`                      | Admin                    | `{ name, color }`.                                                                                                                                |
+| DELETE | `/labels/:id`                      | Admin                    | Deletes it and removes it from its tasks.                                                                                                         |
+
+When a task is approved, people on tasks that were waiting only on it get `TASK_UNBLOCKED` (can be muted). When a repeating task is approved, the next one is created once: same project, title, description, priority, milestone, estimate, labels and checklist (unticked), dates moved by a day, week or month (the 31st falls on the last day of shorter months), assignees who are still active members. Its people get `TASK_ASSIGNED`.
+
 ### Calendar (Stage 4)
 
 | Method | Path        | Auth      | Description                                                                                                                                        |

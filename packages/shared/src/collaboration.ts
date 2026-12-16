@@ -218,6 +218,7 @@ export const NOTIFICATION_TYPES = [
   'MEETING_UPDATED',
   'MEETING_CANCELLED',
   'MEETING_REMINDER',
+  'TASK_UNBLOCKED',
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 
@@ -264,13 +265,19 @@ export const NOTIFICATION_PREFERENCES: {
   {
     type: 'TASK_COMMENTED',
     label: 'Task comments',
-    description: 'New comments on tasks you are part of.',
+    description: 'New comments on tasks you are part of or watch.',
   },
   {
     type: 'TASK_SUBMITTED',
     label: 'Task submitted for review',
     description: 'When someone submits a task for your review.',
     adminOnly: true,
+  },
+  {
+    type: 'TASK_UNBLOCKED',
+    label: 'Task unblocked',
+    description:
+      'When a task yours was waiting on is completed, so you can carry on.',
   },
   {
     type: 'TASK_UPDATE_POSTED',

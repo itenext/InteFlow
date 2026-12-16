@@ -88,7 +88,7 @@ describe('Tasks and the approval workflow (e2e)', () => {
         estimateHours: 6.5,
         dueDate: '2027-01-10',
         assignees: [{ id: alice.id, progressPct: null }],
-        allowedActions: ['hold', 'edit', 'assign', 'comment'],
+        allowedActions: ['hold', 'edit', 'assign', 'checklist', 'comment'],
       });
       const second = await createTask({
         title: 'Footer',
