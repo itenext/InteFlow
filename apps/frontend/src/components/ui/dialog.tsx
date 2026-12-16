@@ -28,6 +28,13 @@ export function Dialog({
     if (!open && dialog.open) dialog.close();
   }, [open]);
 
+  // A page kept in the background after navigating (hidden, not unmounted)
+  // must not leave its modal open over the next page.
+  useEffect(() => {
+    const dialog = ref.current;
+    return () => dialog?.close();
+  }, []);
+
   return (
     <dialog
       ref={ref}

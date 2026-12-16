@@ -54,6 +54,8 @@ Production applies migrations with `npm run prisma:deploy -w @inteflow/backend` 
 | `meetings`                | Meet  | Title, agenda, optional project, `starts_at` / `ends_at`, `video_url` (https only), organizer, minutes (with who and when last edited), `cancelled_at`, `reminder_sent_at`. Never deleted.                                                                  |
 | `meeting_attendees`       | Meet  | Who is invited (primary key meeting + user) and their reply: PENDING, ACCEPTED, DECLINED.                                                                                                                                                                   |
 | `meeting_action_items`    | Meet  | Follow-ups from the minutes: text, optional assignee and due date, and `task_id` (unique) once the Admin turned it into a task.                                                                                                                             |
+| `doc_pages`               | Docs  | Project pages: project, optional parent page (tree, at most 3 levels), title, Markdown body (max 100,000), `mention_ids`, `version`, who created and last edited, soft delete with `deleted_by_id`.                                                         |
+| `doc_revisions`           | Docs  | Every saved version of a page (unique page + version): title, body, who, when. Append-only: a trigger refuses updates and deletes.                                                                                                                          |
 | `message_reactions`       | Chat  | One row per message, person and emoji (primary key of all three).                                                                                                                                                                                           |
 | `announcements`           | 6     | Admin announcements: DRAFT, PUBLISHED, ARCHIVED, `published_at`, optional `expires_at`.                                                                                                                                                                     |
 | `announcement_recipients` | 6     | One row per Team Member at publishing, with `read_at`.                                                                                                                                                                                                      |
@@ -75,6 +77,11 @@ Meetings migrations (before going live):
 
 - `20261216081024_meetings` adds the tables `meetings`, `meeting_attendees`, `meeting_action_items`, the enum `MeetingResponse` and the notification types `MEETING_INVITED`, `MEETING_UPDATED`, `MEETING_CANCELLED`, `MEETING_REMINDER`.
 - `20261216081034_meetings_checks` adds CHECKs: a meeting ends after it starts, titles and action items are not blank, video links start with `https://`.
+
+Project docs migrations (before going live):
+
+- `20261216113356_project_docs` adds the tables `doc_pages` and `doc_revisions`.
+- `20261216113359_project_docs_checks` adds CHECKs (title not blank, body at most 100,000 characters, version at least 1, a page is not its own parent, `deleted_at` and `deleted_by_id` set together) and the trigger `doc_revisions_no_update_delete`, which keeps page history append-only.
 
 ### Database safeguards
 

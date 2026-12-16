@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { useParams } from 'next/navigation';
+import { useParams, useSearchParams } from 'next/navigation';
 import { Archive, ArchiveRestore, ArrowLeft, Pencil } from 'lucide-react';
 import type { ProjectDetail } from '@inteflow/shared';
 import { Alert } from '@/components/ui/alert';
@@ -19,12 +19,14 @@ import { ProjectMilestones } from './project-milestones';
 import { ProjectOverview } from './project-overview';
 import { TasksList } from '../tasks/tasks-list';
 import { FilesPanel } from '../collaboration/attachments';
+import { ProjectDocs } from '../docs/docs-tree';
 
 const TABS = [
   { id: 'overview', label: 'Overview' },
   { id: 'tasks', label: 'Tasks' },
   { id: 'members', label: 'Members' },
   { id: 'milestones', label: 'Milestones' },
+  { id: 'docs', label: 'Docs' },
   { id: 'files', label: 'Files' },
   { id: 'activity', label: 'Activity' },
 ] as const;
@@ -35,7 +37,12 @@ export function ProjectDetailView() {
   const [project, setProject] = useState<ProjectDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notFound, setNotFound] = useState(false);
-  const [tab, setTab] = useState<Tab>('overview');
+  const searchParams = useSearchParams();
+  // "?tab=docs" opens a tab directly (e.g. back from a doc page).
+  const [tab, setTab] = useState<Tab>(() => {
+    const wanted = searchParams.get('tab');
+    return TABS.find((t) => t.id === wanted)?.id ?? 'overview';
+  });
   const [confirmArchive, setConfirmArchive] = useState(false);
   const [acting, setActing] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -209,6 +216,9 @@ export function ProjectDetailView() {
             editable={editable}
             onChanged={refresh}
           />
+        )}
+        {tab === 'docs' && (
+          <ProjectDocs projectId={project.id} editable={!archived} />
         )}
         {tab === 'files' && (
           <Card className="p-5">

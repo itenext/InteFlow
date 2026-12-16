@@ -206,6 +206,24 @@ A meeting is visible to its organizer, the people invited and the Admin; anyone 
 
 Reminders: 15 minutes before the start, the organizer and everyone invited who has not declined get "starts soon" (checked every minute, not in tests; once per meeting, again if it is moved). Notification types: `MEETING_INVITED`, `MEETING_UPDATED`, `MEETING_REMINDER` (all can be muted) and `MEETING_CANCELLED`.
 
+### Project docs (before going live)
+
+Pages belong to a project. Anyone who can see the project (its members and the Admin) can read, create and edit its pages; anyone else gets 404. Pages of an archived project are read-only (400). Bodies are Markdown (max 100,000 characters), shown without raw HTML. Pages nest at most 3 levels.
+
+| Method | Path                               | Auth                | Description                                                                                                                                                                                                                                |
+| ------ | ---------------------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| GET    | `/projects/:projectId/docs`        | Can see the project | The page tree: `id`, `parentId`, `title`, who edited last and when.                                                                                                                                                                        |
+| GET    | `/projects/:projectId/docs/people` | Can see the project | Who can be @mentioned (the Admin and active members).                                                                                                                                                                                      |
+| POST   | `/projects/:projectId/docs`        | Can see the project | `{ title, body?, parentId?, mentionIds? }`. Saved as version 1. Shows in the project's activity.                                                                                                                                           |
+| GET    | `/docs/:id`                        | Can see the project | The page with its breadcrumb `path`, highlighted `mentions`, `version`, `canEdit`, `canDelete`, `canAddChild`.                                                                                                                             |
+| PATCH  | `/docs/:id`                        | Can see the project | `{ version, title?, body?, mentionIds? }`. `version` is the one you opened: if someone saved since, `409` and nothing is saved. Each change saves a new version; a save with no change does not. Only newly mentioned people are notified. |
+| DELETE | `/docs/:id`                        | Author or Admin     | Only when it has no sub-pages. Hidden, not erased (audited). `204`.                                                                                                                                                                        |
+| GET    | `/docs/:id/revisions`              | Can see the project | Every version, newest first: number, title, who, when.                                                                                                                                                                                     |
+| GET    | `/docs/:id/revisions/:version`     | Can see the project | One version with its body.                                                                                                                                                                                                                 |
+| POST   | `/docs/:id/restore`                | Can see the project | `{ version }`. Saves that version again as the newest one (history is never rewritten).                                                                                                                                                    |
+
+Mentions are kept only for the Admin and active project members, and notify with `MENTIONED` (entity `DOC`).
+
 ### Announcements (Stage 6)
 
 | Method | Path                         | Auth      | Description                                                                                         |

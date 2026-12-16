@@ -88,6 +88,10 @@ model User {
   meetingInvites          MeetingAttendee[]
   meetingActionsAssigned  MeetingActionItem[]     @relation("MeetingActionAssignee")
   meetingActionsCreated   MeetingActionItem[]     @relation("MeetingActionCreator")
+  docPagesCreated         DocPage[]               @relation("DocPageCreator")
+  docPagesUpdated         DocPage[]               @relation("DocPageEditor")
+  docPagesDeleted         DocPage[]               @relation("DocPageDeleter")
+  docRevisions            DocRevision[]
   announcements           Announcement[]
   announcementReceipts    AnnouncementRecipient[]
   notifications           Notification[]          @relation("NotificationRecipient")
@@ -199,6 +203,7 @@ model Project {
   conversation Conversation?
   attachments  Attachment[]
   meetings     Meeting[]
+  docPages     DocPage[]
 
   @@index([status])
   @@index([ownerId])
@@ -718,4 +723,57 @@ model MeetingActionItem {
 
   @@index([meetingId, createdAt])
   @@map("meeting_action_items")
+}
+
+// ---------------------------------------------------------------------------
+// Project docs and wiki (before going live)
+// ---------------------------------------------------------------------------
+
+/// A wiki page of a project, in Markdown. Readable and editable by whoever
+/// can see the project; read-only once the project is archived.
+model DocPage {
+  id          String    @id @default(uuid()) @db.Uuid
+  projectId   String    @map("project_id") @db.Uuid
+  /// Optional parent page (a tree, at most 3 levels deep).
+  parentId    String?   @map("parent_id") @db.Uuid
+  title       String    @db.VarChar(200)
+  body        String    @default("")
+  /// People @mentioned in the current version.
+  mentionIds  String[]  @default([]) @map("mention_ids") @db.Uuid
+  /// Goes up by one with each save (saves based on an older one are refused).
+  version     Int       @default(1)
+  createdById String    @map("created_by_id") @db.Uuid
+  updatedById String    @map("updated_by_id") @db.Uuid
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz(3)
+  deletedById String?   @map("deleted_by_id") @db.Uuid
+
+  project   Project       @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  parent    DocPage?      @relation("DocPageTree", fields: [parentId], references: [id], onDelete: Restrict)
+  children  DocPage[]     @relation("DocPageTree")
+  createdBy User          @relation("DocPageCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  updatedBy User          @relation("DocPageEditor", fields: [updatedById], references: [id], onDelete: Restrict)
+  deletedBy User?         @relation("DocPageDeleter", fields: [deletedById], references: [id], onDelete: Restrict)
+  revisions DocRevision[]
+
+  @@index([projectId, parentId])
+  @@map("doc_pages")
+}
+
+/// Every saved version of a page (append-only), for history and restore.
+model DocRevision {
+  id         String   @id @default(uuid()) @db.Uuid
+  pageId     String   @map("page_id") @db.Uuid
+  version    Int
+  title      String   @db.VarChar(200)
+  body       String
+  editedById String   @map("edited_by_id") @db.Uuid
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  page     DocPage @relation(fields: [pageId], references: [id], onDelete: Restrict)
+  editedBy User    @relation(fields: [editedById], references: [id], onDelete: Restrict)
+
+  @@unique([pageId, version])
+  @@map("doc_revisions")
 }

@@ -163,6 +163,12 @@ export function describe(
       return `put ${task} on hold`;
     case 'task.resumed':
       return `took ${task} off hold`;
+    case 'doc.created':
+      return `created the page ${title}`.trim();
+    case 'doc.deleted':
+      return `deleted the page ${title}`.trim();
+    case 'doc.restored':
+      return `restored an earlier version of the page ${title}`.trim();
     case 'task.comment_deleted':
       return `deleted a comment on ${task}`;
     default:

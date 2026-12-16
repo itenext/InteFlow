@@ -11,6 +11,24 @@
 | 7     | Reports and analytics                          | Done (merged) |
 | 8     | Testing and deployment                         | In progress   |
 
+## Before going live — Project docs (2026-12-16)
+
+Third of three feature packs (after the team chat pack and Meetings).
+
+### Built
+
+- Docs tab on every project: a tree of pages with who edited last. Everyone in the project can read, create and edit pages; the Admin too.
+- Page view: Markdown (headings, bold, lists, checklists, tables, links, code), breadcrumb and the project's page tree beside it. Sub-pages up to 3 levels.
+- Editor: toolbar (bold, italic, heading, list, checklist, link, code), Write / Preview, and @mentions of project people (they get a notification that opens the page). A warning before leaving with unsaved changes.
+- Two people editing at once: the second save is refused with a clear message, a "Copy my text" button and "Load the latest version", so nothing is overwritten silently.
+- History: every saved version with who and when; open any version and restore it (restoring saves it as a new version). History cannot be changed, even directly in the database.
+- Delete (author or Admin) when a page has no sub-pages. Archived projects' pages are read-only. Creating, deleting and restoring pages show in the project's activity.
+
+### Verified
+
+- 4 new end-to-end tests: access (404 for outsiders and removed members), mention filtering and notifications (only new mentions on edit), depth limit, versions and the 409 on a stale save, restore, the append-only trigger, delete rules, archived projects. Full suite passes.
+- Admin and Team Member in two browsers, light and dark: create a page and a sub-page, format with the toolbar, mention, notification, simultaneous edits, history and restore.
+
 ## Before going live — Meetings (2026-12-16)
 
 Second of three feature packs (after the team chat pack, before Project docs). No built-in video and no email: those need paid services and wait for the hosting decision.
