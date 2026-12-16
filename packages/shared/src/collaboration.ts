@@ -121,17 +121,50 @@ export interface ConversationView {
   canSend: boolean;
 }
 
+/** Emoji people can react with (a fixed, short set). */
+export const REACTION_EMOJIS = [
+  '👍',
+  '❤️',
+  '😂',
+  '🎉',
+  '😮',
+  '🙏',
+  '✅',
+  '👀',
+] as const;
+export type ReactionEmoji = (typeof REACTION_EMOJIS)[number];
+
+export interface ReactionView {
+  emoji: string;
+  /** Who reacted, oldest first. */
+  users: Pick<UserRef, 'id' | 'name'>[];
+}
+
 export interface MessageView {
   id: string;
   conversationId: string;
+  /** Set on a thread reply: the message it answers. */
+  parentId: string | null;
   sender: UserRef;
   /** Empty when the message was deleted. */
   body: string;
+  /** People @mentioned in the body, for highlighting. */
+  mentions: Pick<UserRef, 'id' | 'name'>[];
   createdAt: string;
   deleted: boolean;
   attachments: AttachmentView[];
+  reactions: ReactionView[];
+  /** Top-level messages: how many replies the thread has. */
+  replyCount: number;
+  lastReplyAt: string | null;
   canDelete: boolean;
 }
+
+/** Someone who can be @mentioned in a conversation or on a task. */
+export type MentionCandidate = Pick<UserRef, 'id' | 'name' | 'role'>;
+
+/** Most people a single message or comment can mention. */
+export const MAX_MENTIONS = 20;
 
 // ---------------------------------------------------------------------------
 // Announcements
@@ -180,6 +213,7 @@ export const NOTIFICATION_TYPES = [
   'TASK_OVERDUE',
   'TASK_UPDATE_POSTED',
   'MESSAGE_RECEIVED',
+  'MENTIONED',
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 
@@ -244,6 +278,11 @@ export const NOTIFICATION_PREFERENCES: {
     type: 'PROJECT_MEMBER_ADDED',
     label: 'Added to a project',
     description: 'When you are added to a project.',
+  },
+  {
+    type: 'MENTIONED',
+    label: 'Mentions',
+    description: 'When someone @mentions you in a message or a comment.',
   },
   {
     type: 'MESSAGE_RECEIVED',
@@ -317,7 +356,22 @@ export interface RealtimeEvents {
   'message:deleted': (payload: {
     conversationId: string;
     messageId: string;
+    /** Set when a thread reply was deleted. */
+    parentId: string | null;
   }) => void;
   'conversation:read': (payload: { conversationId: string }) => void;
+  'message:reactions': (payload: {
+    conversationId: string;
+    messageId: string;
+    reactions: ReactionView[];
+  }) => void;
+  /** Someone is writing in a conversation (repeats every few seconds). */
+  typing: (payload: {
+    conversationId: string;
+    parentId: string | null;
+    user: Pick<UserRef, 'id' | 'name'>;
+  }) => void;
+  /** Someone came online (first tab) or went offline (last tab closed). */
+  'presence:update': (payload: { userId: string; online: boolean }) => void;
   'announcement:published': (payload: { id: string }) => void;
 }

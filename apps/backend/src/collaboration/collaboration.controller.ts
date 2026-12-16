@@ -17,7 +17,9 @@ import type {
   AttachmentView,
   ConversationView,
   DownloadTicket,
+  MentionCandidate,
   MessageView,
+  ReactionView,
   StorageUsage,
   UnreadCounts,
   UploadTicket,
@@ -37,15 +39,27 @@ import { CreateUploadDto, ListAttachmentsQuery } from './dto/attachment.dto.js';
 import {
   ListMessagesQuery,
   OpenDirectDto,
+  ReactDto,
   SendMessageDto,
+  TypingDto,
 } from './dto/message.dto.js';
+import { RealtimeGateway } from '../realtime/realtime.gateway.js';
 import { MessagesService } from './messages.service.js';
 
 @ApiTags('Messages')
 @ApiBearerAuth()
 @Controller()
 export class MessagesController {
-  constructor(private readonly messages: MessagesService) {}
+  constructor(
+    private readonly messages: MessagesService,
+    private readonly realtime: RealtimeGateway,
+  ) {}
+
+  @Get('presence')
+  @ApiOperation({ summary: 'Who is online now (has the app open)' })
+  presence(): { online: string[] } {
+    return { online: this.realtime.onlineUserIds() };
+  }
 
   @Get('conversations')
   @ApiOperation({ summary: 'Your direct and project conversations' })
@@ -90,6 +104,37 @@ export class MessagesController {
     @Body() dto: SendMessageDto,
   ): Promise<MessageView> {
     return this.messages.send(actor, id, dto);
+  }
+
+  @Get('conversations/:id/members')
+  @ApiOperation({ summary: 'Who can be @mentioned in this conversation' })
+  members(
+    @CurrentUser() actor: AuthUser,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<MentionCandidate[]> {
+    return this.messages.mentionCandidates(actor, id);
+  }
+
+  @Post('conversations/:id/typing')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: 'Tell the others you are writing' })
+  typing(
+    @CurrentUser() actor: AuthUser,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: TypingDto,
+  ): Promise<void> {
+    return this.messages.typing(actor, id, dto.parentId);
+  }
+
+  @Post('messages/:id/reactions')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Add a reaction, or take yours away' })
+  react(
+    @CurrentUser() actor: AuthUser,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: ReactDto,
+  ): Promise<ReactionView[]> {
+    return this.messages.toggleReaction(actor, id, dto.emoji);
   }
 
   @Post('conversations/:id/read')

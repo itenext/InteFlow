@@ -16,7 +16,7 @@ import {
   type UnreadCounts,
 } from '@inteflow/shared';
 import { getAccessToken, refreshSession } from '@/services/api-client';
-import { getUnreadCounts } from '@/services/collaboration.api';
+import { getPresence, getUnreadCounts } from '@/services/collaboration.api';
 
 /** Realtime events plus "resync": the connection came back, reload data. */
 type Events = RealtimeEvents & { resync: () => void };
@@ -27,11 +27,20 @@ interface RealtimeContextValue {
   counts: UnreadCounts;
   refreshCounts: () => void;
   subscribe: (event: EventName, listener: Listener) => () => void;
+  /** People with the app open right now. */
+  online: ReadonlySet<string>;
 }
 
 const RealtimeContext = createContext<RealtimeContextValue | null>(null);
 
 const EMPTY: UnreadCounts = { notifications: 0, messages: 0, announcements: 0 };
+
+/** Events that never change an unread badge: no need to re-count. */
+const NO_COUNT_CHANGE = new Set([
+  'typing',
+  'presence:update',
+  'message:reactions',
+]);
 
 /**
  * One Socket.IO connection per signed-in tab. The server only pushes; all
@@ -40,6 +49,7 @@ const EMPTY: UnreadCounts = { notifications: 0, messages: 0, announcements: 0 };
  */
 export function RealtimeProvider({ children }: { children: React.ReactNode }) {
   const [counts, setCounts] = useState<UnreadCounts>(EMPTY);
+  const [online, setOnline] = useState<ReadonlySet<string>>(new Set());
   const listeners = useRef(new Map<EventName, Set<Listener>>());
   const countsTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -71,6 +81,9 @@ export function RealtimeProvider({ children }: { children: React.ReactNode }) {
     socket.on('connect', () => {
       connectedAt = Date.now();
       refreshCounts();
+      getPresence()
+        .then((ids) => setOnline(new Set(ids)))
+        .catch(() => undefined);
       emitLocal('resync');
     });
     socket.on('disconnect', (reason) => {
@@ -85,9 +98,18 @@ export function RealtimeProvider({ children }: { children: React.ReactNode }) {
         socket.connect();
       }, delay);
     });
+    socket.on('presence:update', ({ userId, online: isOnline }) => {
+      setOnline((current) => {
+        if (current.has(userId) === isOnline) return current;
+        const next = new Set(current);
+        if (isOnline) next.add(userId);
+        else next.delete(userId);
+        return next;
+      });
+    });
     socket.onAny((event: string, payload: unknown) => {
       emitLocal(event as EventName, payload);
-      refreshCounts();
+      if (!NO_COUNT_CHANGE.has(event)) refreshCounts();
     });
 
     refreshCounts();
@@ -117,8 +139,8 @@ export function RealtimeProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ counts, refreshCounts, subscribe }),
-    [counts, refreshCounts, subscribe],
+    () => ({ counts, refreshCounts, subscribe, online }),
+    [counts, refreshCounts, subscribe, online],
   );
   return <RealtimeContext value={value}>{children}</RealtimeContext>;
 }
@@ -135,6 +157,12 @@ function useRealtimeContext(): RealtimeContextValue {
 export function useUnreadCounts() {
   const { counts, refreshCounts } = useRealtimeContext();
   return { counts, refreshCounts };
+}
+
+/** Whether this person has the app open right now. */
+export function useIsOnline(userId: string | null | undefined): boolean {
+  const { online } = useRealtimeContext();
+  return userId ? online.has(userId) : false;
 }
 
 /** Runs the handler for each event of this type while mounted. */

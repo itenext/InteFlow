@@ -5,12 +5,14 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import type {
+  MentionCandidate,
   TaskCommentView,
   TaskUpdateView,
   UserRef,
 } from '@inteflow/shared';
 import { PrismaService } from '../database/prisma.service.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
+import { MentionsService } from '../notifications/mentions.service.js';
 import {
   attachmentInclude,
   linkUploadedFiles,
@@ -32,7 +34,45 @@ export class TaskDiscussionService {
     private readonly tasks: TasksService,
     private readonly audit: AuditService,
     private readonly notifications: NotificationsService,
+    private readonly mentions: MentionsService,
   ) {}
+
+  /** Who can be @mentioned on a task: everyone who can see it. */
+  async people(actor: AuthUser, taskId: string): Promise<MentionCandidate[]> {
+    const task = await this.tasks.requireVisible(actor, taskId);
+    return this.taskPeople(task.projectId);
+  }
+
+  private async taskPeople(projectId: string): Promise<MentionCandidate[]> {
+    const rows = await this.prisma.user.findMany({
+      where: {
+        isActive: true,
+        OR: [
+          { role: 'ADMIN' },
+          { projectMemberships: { some: { projectId, removedAt: null } } },
+        ],
+      },
+      select: { id: true, name: true, role: true },
+      orderBy: { name: 'asc' },
+    });
+    return rows;
+  }
+
+  /** Sends MENTIONED to people newly mentioned in a comment. */
+  private async notifyMentions(
+    actor: AuthUser,
+    task: Parameters<typeof taskRef>[0] & { id: string; title: string },
+    ids: string[],
+  ): Promise<void> {
+    await this.notifications.notify({
+      userIds: ids,
+      type: 'MENTIONED',
+      entityType: 'TASK',
+      entityId: task.id,
+      title: `${actor.name} mentioned you on ${taskRef(task)}: ${task.title}`,
+      actorId: actor.id,
+    });
+  }
 
   async listUpdates(
     actor: AuthUser,
@@ -116,6 +156,7 @@ export class TaskDiscussionService {
       include: { author: userRefSelect },
       orderBy: { createdAt: 'asc' },
     });
+    const names = await this.mentions.names(rows.flatMap((r) => r.mentionIds));
     return rows.map((c) => {
       const deleted = c.deletedAt !== null;
       const own = c.authorId === actor.id;
@@ -123,6 +164,7 @@ export class TaskDiscussionService {
         id: c.id,
         author: c.author as UserRef,
         body: deleted ? null : c.body,
+        mentions: deleted ? [] : this.mentions.refs(c.mentionIds, names),
         editedAt: c.editedAt?.toISOString() ?? null,
         deletedAt: c.deletedAt?.toISOString() ?? null,
         createdAt: c.createdAt.toISOString(),
@@ -138,18 +180,26 @@ export class TaskDiscussionService {
     dto: CommentDto,
   ): Promise<TaskCommentView[]> {
     const task = await this.tasks.requireAction(actor, taskId, 'comment');
+    const mentionIds = this.mentions.filter(
+      dto.mentionIds,
+      (await this.taskPeople(task.projectId)).map((p) => p.id),
+      actor.id,
+    );
     await this.prisma.taskComment.create({
-      data: { taskId, authorId: actor.id, body: dto.body },
+      data: { taskId, authorId: actor.id, body: dto.body, mentionIds },
     });
+    await this.notifyMentions(actor, task, mentionIds);
+    const mentioned = new Set(mentionIds);
     const admins = await this.prisma.user.findMany({
       where: { role: 'ADMIN', isActive: true },
       select: { id: true },
     });
     await this.notifications.notify({
+      // Mentioned people already got a notification for this comment.
       userIds: [
         ...task.assignees.map((a) => a.userId),
         ...admins.map((a) => a.id),
-      ],
+      ].filter((id) => !mentioned.has(id)),
       type: 'TASK_COMMENTED',
       entityType: 'TASK',
       entityId: taskId,
@@ -165,15 +215,27 @@ export class TaskDiscussionService {
     commentId: string,
     dto: CommentDto,
   ): Promise<TaskCommentView[]> {
-    await this.tasks.requireAction(actor, taskId, 'comment');
+    const task = await this.tasks.requireAction(actor, taskId, 'comment');
     const comment = await this.getComment(taskId, commentId);
     if (comment.authorId !== actor.id) {
       throw new ForbiddenException('You can only edit your own comments.');
     }
+    const mentionIds = this.mentions.filter(
+      dto.mentionIds,
+      (await this.taskPeople(task.projectId)).map((p) => p.id),
+      actor.id,
+    );
     await this.prisma.taskComment.update({
       where: { id: commentId },
-      data: { body: dto.body, editedAt: new Date() },
+      data: { body: dto.body, mentionIds, editedAt: new Date() },
     });
+    // Only people added by this edit hear about it.
+    const before = new Set(comment.mentionIds);
+    await this.notifyMentions(
+      actor,
+      task,
+      mentionIds.filter((id) => !before.has(id)),
+    );
     return this.listComments(actor, taskId);
   }
 

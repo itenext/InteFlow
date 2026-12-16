@@ -23,6 +23,7 @@ import { Dialog } from '@/components/ui/dialog';
 import { Input, Select } from '@/components/ui/field';
 import { StatusBadge } from '@/components/ui/status-badge';
 import { useAuth } from '@/contexts/auth-context';
+import { PresenceDot } from '@/components/features/collaboration/presence';
 import { cn } from '@/lib/cn';
 import { formatDate, formatDateTime, avatarTone, initials } from '@/lib/format';
 import { errorMessage } from '@/services/api-client';
@@ -474,13 +475,16 @@ export function TeamManager() {
 function PersonCell({ user }: { user: PublicUser }) {
   return (
     <div className="flex min-w-0 items-center gap-3">
-      <span
-        className={cn(
-          'flex size-9 shrink-0 items-center justify-center rounded-full text-xs font-semibold',
-          avatarTone(user.name),
-        )}
-      >
-        {initials(user.name)}
+      <span className="relative block size-9 shrink-0">
+        <span
+          className={cn(
+            'flex size-9 items-center justify-center rounded-full text-xs font-semibold',
+            avatarTone(user.name),
+          )}
+        >
+          {initials(user.name)}
+        </span>
+        <PresenceDot userId={user.id} />
       </span>
       <div className="min-w-0">
         <p className="truncate font-medium text-fg">{user.name}</p>
