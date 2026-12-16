@@ -11,6 +11,23 @@
 | 7     | Reports and analytics                          | Done (merged) |
 | 8     | Testing and deployment                         | In progress   |
 
+## Before going live — Better tasks (2026-12-16)
+
+First of the next feature list (then Ctrl+K search, time tracking, planning views, templates, file hub, activity digest, Admin two-factor sign-in). Built one at a time; the rest wait for your go.
+
+### Built
+
+- Checklists inside a task: assignees and the Admin add, tick and remove steps; progress bar on the task and "2/5" in lists and on the board.
+- "Blocked by" links (Admin): pick another task of the same project; the task shows "Waiting on 1 open task" and a red Blocked marker in lists. Loops are refused. When the blocking task is approved, the people on the waiting task get a "no longer blocked" notification.
+- Labels per project (Admin): name and one of eight colours, created right from the task page; shown on tasks, chosen when creating a task, and a label filter on the project's task list.
+- Watch any task you can see: you get its comments and review results without being assigned.
+- Repeating tasks: every day, week or month (needs a due date). When the Admin approves one, the next is created with the dates moved on, the same people and labels, and the checklist unticked. Only once, even if the task is reopened and approved again.
+
+### Verified
+
+- 5 new end-to-end tests (checklist rights and counts, links with cycle and project checks and the unblocked notification, labels with filter and rename/delete, watching and its notifications, repeating with month-end dates and a deactivated assignee), plus date unit tests. Full suite passes.
+- Admin and Team Member in two browsers, light and dark: labels, checklist, blocked-by link, list markers, approval with unblock and the next occurrence.
+
 ## Before going live — Project docs (2026-12-16)
 
 Third of three feature packs (after the team chat pack and Meetings).

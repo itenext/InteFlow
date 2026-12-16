@@ -5,6 +5,9 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
   PRIORITY_LABELS,
+  TASK_RECURRENCE_LABELS,
+  TaskRecurrence,
+  type LabelView,
   type MilestoneView,
   type Priority,
   type ProjectMemberView,
@@ -18,6 +21,7 @@ import { Field, Input, Select } from '@/components/ui/field';
 import { errorMessage } from '@/services/api-client';
 import * as projectsApi from '@/services/projects.api';
 import * as tasksApi from '@/services/tasks.api';
+import { LabelChip } from './task-extras';
 
 const PRIORITIES: Priority[] = ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'];
 const textareaClass =
@@ -51,6 +55,11 @@ export function TaskForm({
   );
   const [milestoneId, setMilestoneId] = useState(task?.milestone?.id ?? '');
   const [assigneeIds, setAssigneeIds] = useState<string[]>([]);
+  const [recurrence, setRecurrence] = useState<TaskRecurrence | ''>(
+    task?.recurrence ?? '',
+  );
+  const [labels, setLabels] = useState<LabelView[]>([]);
+  const [labelIds, setLabelIds] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -68,10 +77,12 @@ export function TaskForm({
     Promise.all([
       projectsApi.listMilestones(projectId),
       editing ? Promise.resolve([]) : projectsApi.listMembers(projectId),
+      editing ? Promise.resolve([]) : tasksApi.listLabels(projectId),
     ])
-      .then(([m, people]) => {
+      .then(([m, people, projectLabels]) => {
         if (!active) return;
         setMilestones(m);
+        setLabels(projectLabels);
         setMembers(people.filter((p) => p.role === 'MEMBER' && p.isActive));
       })
       .catch((err) => active && setError(errorMessage(err)));
@@ -87,6 +98,12 @@ export function TaskForm({
       setError('The due date cannot be before the start date.');
       return;
     }
+    if (recurrence && !dueDate) {
+      setError(
+        'A repeating task needs a due date, so the next one can be planned.',
+      );
+      return;
+    }
     setSaving(true);
     const input: tasksApi.TaskInput = {
       title,
@@ -96,11 +113,17 @@ export function TaskForm({
       dueDate: dueDate || null,
       estimateHours: estimate ? Number(estimate) : null,
       milestoneId: milestoneId || null,
+      recurrence: recurrence || null,
     };
     try {
       const saved = task
         ? await tasksApi.updateTask(task.id, input)
-        : await tasksApi.createTask({ ...input, projectId, assigneeIds });
+        : await tasksApi.createTask({
+            ...input,
+            projectId,
+            assigneeIds,
+            labelIds,
+          });
       router.push(`/tasks/${saved.id}`);
     } catch (err) {
       setError(errorMessage(err));
@@ -124,6 +147,7 @@ export function TaskForm({
                   setProjectId(e.target.value);
                   setMilestoneId('');
                   setAssigneeIds([]);
+                  setLabelIds([]);
                 }}
               >
                 <option value="" disabled>
@@ -240,6 +264,58 @@ export function TaskForm({
             )}
           </Field>
         </div>
+
+        <Field
+          label="Repeats"
+          hint="When the Admin approves it, the next one is created with the dates moved on, the same people and an unticked checklist."
+        >
+          {(id, hint) => (
+            <Select
+              id={id}
+              aria-describedby={hint}
+              className="sm:w-60"
+              value={recurrence}
+              onChange={(e) =>
+                setRecurrence(e.target.value as TaskRecurrence | '')
+              }
+            >
+              <option value="">Does not repeat</option>
+              {Object.values(TaskRecurrence).map((r) => (
+                <option key={r} value={r}>
+                  {TASK_RECURRENCE_LABELS[r]}
+                </option>
+              ))}
+            </Select>
+          )}
+        </Field>
+
+        {!editing && labels.length > 0 && (
+          <fieldset>
+            <legend className="text-sm font-medium text-fg">Labels</legend>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {labels.map((l) => (
+                <label
+                  key={l.id}
+                  className="flex cursor-pointer items-center gap-1.5 rounded-md border border-border px-2 py-1 hover:bg-hover"
+                >
+                  <input
+                    type="checkbox"
+                    className="size-3.5 accent-royal-600"
+                    checked={labelIds.includes(l.id)}
+                    onChange={() =>
+                      setLabelIds((ids) =>
+                        ids.includes(l.id)
+                          ? ids.filter((x) => x !== l.id)
+                          : [...ids, l.id],
+                      )
+                    }
+                  />
+                  <LabelChip label={l} />
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        )}
 
         {!editing && (
           <fieldset>

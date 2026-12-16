@@ -8,6 +8,7 @@ import {
   PRIORITY_LABELS,
   TASK_STATUS_LABELS,
   type DirectoryUser,
+  type LabelView,
   type PaginationMeta,
   type Priority,
   type TaskStatus,
@@ -29,6 +30,7 @@ import {
   TaskStatusBadge,
 } from './task-badges';
 import { EmptyState } from '@/components/ui/empty-state';
+import { TaskMarkers } from './task-extras';
 
 const STATUSES: TaskStatus[] = [
   'TODO',
@@ -68,6 +70,8 @@ export function TasksList({
   const [priority, setPriority] = useState<Priority | ''>('');
   const [assigneeId, setAssigneeId] = useState(mine ? 'me' : '');
   const [overdue, setOverdue] = useState(false);
+  const [labels, setLabels] = useState<LabelView[]>([]);
+  const [labelId, setLabelId] = useState('');
   const [sort, setSort] = useState<tasksApi.TaskSort>('due');
   const [page, setPage] = useState(1);
   const [view, setView] = useState<'list' | 'board'>('list');
@@ -81,6 +85,19 @@ export function TasksList({
       .catch(() => setPeople([]));
   }, []);
 
+  // Labels belong to a project: the filter shows inside a project.
+  useEffect(() => {
+    if (!projectId) return;
+    let active = true;
+    tasksApi
+      .listLabels(projectId)
+      .then((list) => active && setLabels(list))
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [projectId]);
+
   const load = useCallback(async () => {
     setLoading(true);
     setError(null);
@@ -88,6 +105,7 @@ export function TasksList({
       const result = await tasksApi.listTasks({
         search,
         projectId,
+        labelId: labelId || undefined,
         status: status === 'open' || status === 'all' ? '' : status,
         scope: status === 'open' ? 'open' : 'all',
         priority,
@@ -108,6 +126,7 @@ export function TasksList({
   }, [
     search,
     projectId,
+    labelId,
     status,
     priority,
     assigneeId,
@@ -191,6 +210,21 @@ export function TasksList({
                     {p.name}
                   </option>
                 ))}
+            </Select>
+          )}
+          {labels.length > 0 && (
+            <Select
+              aria-label="Label"
+              className="lg:w-36"
+              value={labelId}
+              onChange={(e) => filter(setLabelId)(e.target.value)}
+            >
+              <option value="">All labels</option>
+              {labels.map((l) => (
+                <option key={l.id} value={l.id}>
+                  {l.name}
+                </option>
+              ))}
             </Select>
           )}
           <Select
@@ -309,6 +343,7 @@ export function TasksList({
                       <span className="block font-medium text-fg">
                         {task.title}
                       </span>
+                      <TaskMarkers task={task} />
                     </Link>
                   </td>
                   {!projectId && (
@@ -370,6 +405,7 @@ export function TasksList({
                       {task.ref}
                     </p>
                     <p className="font-medium text-fg">{task.title}</p>
+                    <TaskMarkers task={task} />
                   </div>
                   <TaskStatusBadge status={task.status} />
                 </div>

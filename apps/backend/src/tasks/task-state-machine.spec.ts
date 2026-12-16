@@ -86,12 +86,18 @@ describe('task state machine', () => {
       'hold',
       'edit',
       'assign',
+      'checklist',
       'comment',
     ]);
     expect(allowedActions(ASSIGNEE, state('TODO'))).toEqual([
       'start',
       'postUpdate',
+      'checklist',
       'comment',
     ]);
+    // Completed: the checklist is read-only, even for the Admin.
+    expect(allowedActions(ADMIN, state('COMPLETED'))).not.toContain(
+      'checklist',
+    );
   });
 });

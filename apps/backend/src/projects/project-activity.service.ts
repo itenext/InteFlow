@@ -171,9 +171,34 @@ export function describe(
       return `restored an earlier version of the page ${title}`.trim();
     case 'task.comment_deleted':
       return `deleted a comment on ${task}`;
+    case 'task.labels_changed': {
+      const added = stringList(meta.added);
+      const removed = stringList(meta.removed);
+      const parts = [
+        ...(added.length ? [`labelled ${task} ${joinWords(added)}`] : []),
+        ...(removed.length
+          ? [`removed the label ${joinWords(removed)} from ${task}`]
+          : []),
+      ];
+      return parts.length ? joinWords(parts) : `changed the labels on ${task}`;
+    }
+    case 'task.dependency_added':
+      return `marked ${task} as blocked by ${text(meta.blockedByRef, 'another task')}`;
+    case 'task.dependency_removed':
+      return `removed the link: ${task} blocked by ${text(meta.blockedByRef, 'another task')}`;
+    case 'label.created':
+      return `added the label ${text(meta.name, '')}`.trim();
+    case 'label.updated':
+      return `renamed or recoloured the label ${text(meta.name, '')}`.trim();
+    case 'label.deleted':
+      return `deleted the label ${text(meta.name, '')}`.trim();
     default:
       return row.action;
   }
+}
+
+function text(value: unknown, fallback: string): string {
+  return typeof value === 'string' ? value : fallback;
 }
 
 function stringList(value: unknown): string[] {

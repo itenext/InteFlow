@@ -47,6 +47,11 @@ export class ListTasksQuery {
   @IsUUID()
   milestoneId?: string;
 
+  @ApiProperty({ required: false })
+  @IsOptional()
+  @IsUUID()
+  labelId?: string;
+
   @ApiProperty({ required: false, enum: TASK_STATUSES })
   @IsOptional()
   @IsIn(TASK_STATUSES)

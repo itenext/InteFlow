@@ -59,7 +59,88 @@ export type TaskAction =
   | 'edit'
   | 'assign'
   | 'postUpdate'
-  | 'comment';
+  | 'comment'
+  /** Add, tick, edit and remove checklist items (assignees and the Admin). */
+  | 'checklist';
+
+export const TaskRecurrence = {
+  DAILY: 'DAILY',
+  WEEKLY: 'WEEKLY',
+  MONTHLY: 'MONTHLY',
+} as const;
+export type TaskRecurrence =
+  (typeof TaskRecurrence)[keyof typeof TaskRecurrence];
+
+export const TASK_RECURRENCE_LABELS: Record<TaskRecurrence, string> = {
+  DAILY: 'Every day',
+  WEEKLY: 'Every week',
+  MONTHLY: 'Every month',
+};
+
+/** Label colours (a fixed set, checked by the database too). */
+export const LABEL_COLORS = [
+  'gray',
+  'red',
+  'orange',
+  'amber',
+  'emerald',
+  'sky',
+  'royal',
+  'violet',
+] as const;
+export type LabelColor = (typeof LABEL_COLORS)[number];
+
+export const LABEL_NAME_MAX = 30;
+export const LABELS_PER_PROJECT_MAX = 30;
+export const LABELS_PER_TASK_MAX = 10;
+export const CHECKLIST_ITEM_MAX = 300;
+export const CHECKLIST_ITEMS_MAX = 50;
+export const DEPENDENCIES_PER_TASK_MAX = 20;
+
+export interface LabelView {
+  id: string;
+  name: string;
+  color: LabelColor;
+}
+
+export interface ChecklistItemView {
+  id: string;
+  text: string;
+  done: boolean;
+  doneBy: UserRef | null;
+  doneAt: string | null;
+}
+
+/** Another task, linked from this one. */
+export interface TaskLinkView {
+  id: string;
+  ref: string;
+  title: string;
+  status: TaskStatus;
+}
+
+/**
+ * The next date of a repeating task (YYYY-MM-DD). A monthly task due on the
+ * 31st falls on the last day of shorter months.
+ */
+export function nextOccurrenceDate(
+  date: string,
+  recurrence: TaskRecurrence,
+): string {
+  const [y, m, d] = date.slice(0, 10).split('-').map(Number) as [
+    number,
+    number,
+    number,
+  ];
+  let next: Date;
+  if (recurrence === 'DAILY') next = new Date(Date.UTC(y, m - 1, d + 1));
+  else if (recurrence === 'WEEKLY') next = new Date(Date.UTC(y, m - 1, d + 7));
+  else {
+    const lastDay = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+    next = new Date(Date.UTC(y, m, Math.min(d, lastDay)));
+  }
+  return next.toISOString().slice(0, 10);
+}
 
 /**
  * An assignee with their own latest reported progress (0-100), or null before
@@ -89,6 +170,12 @@ export interface TaskSummary {
   project: { id: string; key: string; name: string; archived: boolean };
   milestone: { id: string; title: string } | null;
   assignees: TaskAssigneeRef[];
+  labels: LabelView[];
+  /** Checklist progress, or null when the task has no checklist. */
+  checklist: { done: number; total: number } | null;
+  /** True while a task it is blocked by is not Completed. */
+  blocked: boolean;
+  recurrence: TaskRecurrence | null;
   submittedAt: string | null;
   completedAt: string | null;
   updatedAt: string;
@@ -100,6 +187,16 @@ export interface TaskDetail extends Omit<TaskSummary, 'assignees'> {
   assignees: TaskAssigneeView[];
   createdBy: UserRef;
   createdAt: string;
+  checklistItems: ChecklistItemView[];
+  blockedBy: TaskLinkView[];
+  blocking: TaskLinkView[];
+  watchers: UserRef[];
+  /** Whether the signed-in user watches the task. */
+  watching: boolean;
+  /** The task this one repeats (created when that one was approved). */
+  recurredFrom: TaskLinkView | null;
+  /** The next occurrence, once this one was approved. */
+  nextOccurrence: TaskLinkView | null;
   /** What the signed-in user may do now. */
   allowedActions: TaskAction[];
 }

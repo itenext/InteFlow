@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { TaskStatus } from './enums.js';
-import { isTaskOverdue, todayInTimezone } from './tasks.js';
+import { isTaskOverdue, nextOccurrenceDate, todayInTimezone } from './tasks.js';
 
 describe('isTaskOverdue', () => {
   const today = '2026-12-14';
@@ -41,5 +41,18 @@ describe('todayInTimezone', () => {
     const now = new Date('2026-12-14T20:00:00Z');
     expect(todayInTimezone('Asia/Kolkata', now)).toBe('2026-12-15');
     expect(todayInTimezone('UTC', now)).toBe('2026-12-14');
+  });
+});
+
+describe('nextOccurrenceDate', () => {
+  it('moves by a day and a week, across months and years', () => {
+    expect(nextOccurrenceDate('2026-12-31', 'DAILY')).toBe('2027-01-01');
+    expect(nextOccurrenceDate('2026-12-28', 'WEEKLY')).toBe('2027-01-04');
+  });
+
+  it('keeps the day of the month, or the last day of a shorter month', () => {
+    expect(nextOccurrenceDate('2026-12-15', 'MONTHLY')).toBe('2027-01-15');
+    expect(nextOccurrenceDate('2027-01-31', 'MONTHLY')).toBe('2027-02-28');
+    expect(nextOccurrenceDate('2028-01-31', 'MONTHLY')).toBe('2028-02-29');
   });
 });

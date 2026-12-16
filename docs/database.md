@@ -56,6 +56,11 @@ Production applies migrations with `npm run prisma:deploy -w @inteflow/backend` 
 | `meeting_action_items`    | Meet  | Follow-ups from the minutes: text, optional assignee and due date, and `task_id` (unique) once the Admin turned it into a task.                                                                                                                             |
 | `doc_pages`               | Docs  | Project pages: project, optional parent page (tree, at most 3 levels), title, Markdown body (max 100,000), `mention_ids`, `version`, who created and last edited, soft delete with `deleted_by_id`.                                                         |
 | `doc_revisions`           | Docs  | Every saved version of a page (unique page + version): title, body, who, when. Append-only: a trigger refuses updates and deletes.                                                                                                                          |
+| `task_checklist_items`    | Tasks | Steps inside a task: text (max 300), position, `done_at` and `done_by_id` (set together), who added it.                                                                                                                                                     |
+| `task_dependencies`       | Tasks | "Task is blocked by blocked_by" (primary key of both); same project and no cycles (checked by the server), not itself (CHECK).                                                                                                                              |
+| `project_labels`          | Tasks | A project's labels: name (unique per project ignoring case), colour from a fixed set.                                                                                                                                                                       |
+| `task_labels`             | Tasks | Labels on a task (primary key task + label).                                                                                                                                                                                                                |
+| `task_watchers`           | Tasks | People following a task (primary key task + user).                                                                                                                                                                                                          |
 | `message_reactions`       | Chat  | One row per message, person and emoji (primary key of all three).                                                                                                                                                                                           |
 | `announcements`           | 6     | Admin announcements: DRAFT, PUBLISHED, ARCHIVED, `published_at`, optional `expires_at`.                                                                                                                                                                     |
 | `announcement_recipients` | 6     | One row per Team Member at publishing, with `read_at`.                                                                                                                                                                                                      |
@@ -77,6 +82,11 @@ Meetings migrations (before going live):
 
 - `20261216081024_meetings` adds the tables `meetings`, `meeting_attendees`, `meeting_action_items`, the enum `MeetingResponse` and the notification types `MEETING_INVITED`, `MEETING_UPDATED`, `MEETING_CANCELLED`, `MEETING_REMINDER`.
 - `20261216081034_meetings_checks` adds CHECKs: a meeting ends after it starts, titles and action items are not blank, video links start with `https://`.
+
+Better tasks migrations (before going live):
+
+- `20261216121800_better_tasks` adds `tasks.recurrence` (enum `TaskRecurrence`: DAILY, WEEKLY, MONTHLY), `tasks.recurred_from_id` (unique: a task has at most one next occurrence), the tables `task_checklist_items`, `task_dependencies`, `project_labels`, `task_labels`, `task_watchers` and the notification type `TASK_UNBLOCKED`.
+- `20261216121801_better_tasks_checks` adds CHECKs (checklist text not blank and "done" fields set together, a task does not block itself, label names not blank and colours from the set, a repeating task has a due date, a task does not repeat from itself) and the unique index on `project_labels (project_id, lower(name))`.
 
 Project docs migrations (before going live):
 

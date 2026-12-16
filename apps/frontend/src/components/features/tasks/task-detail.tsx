@@ -26,6 +26,14 @@ import { FilesPanel } from '../collaboration/attachments';
 import { TaskComments } from './task-comments';
 import { TaskHistory } from './task-history';
 import { TaskUpdates } from './task-updates';
+import {
+  ChecklistCard,
+  DependenciesCard,
+  LabelChip,
+  LabelsCard,
+  RepeatBadge,
+  WatchButton,
+} from './task-extras';
 
 const TABS = [
   { id: 'updates', label: 'Progress updates' },
@@ -118,9 +126,14 @@ export function TaskDetailView() {
           <TaskStatusBadge status={task.status} />
           <PriorityBadge priority={task.priority} />
           {task.isOverdue && <OverdueBadge />}
+          {task.recurrence && <RepeatBadge recurrence={task.recurrence} />}
+          {task.labels.map((l) => (
+            <LabelChip key={l.id} label={l} />
+          ))}
         </div>
-        <div className="mt-4">
+        <div className="mt-4 flex flex-wrap items-start justify-between gap-3">
           <TaskActions task={task} onChanged={changed} />
+          <WatchButton task={task} onChanged={changed} />
         </div>
       </div>
 
@@ -164,6 +177,8 @@ export function TaskDetailView() {
               )}
             </div>
           </Card>
+
+          <ChecklistCard task={task} onChanged={changed} />
 
           <Card>
             <div
@@ -259,6 +274,37 @@ export function TaskDetailView() {
           </Card>
 
           <AssigneesCard task={task} onChanged={changed} />
+          <DependenciesCard task={task} onChanged={changed} />
+          <LabelsCard task={task} onChanged={changed} />
+          {(task.recurredFrom || task.nextOccurrence) && (
+            <Card>
+              <CardHeader title="Repeats" />
+              <div className="space-y-1.5 px-5 py-4 text-sm">
+                {task.recurredFrom && (
+                  <p className="text-fg-muted">
+                    Previous:{' '}
+                    <Link
+                      href={`/tasks/${task.recurredFrom.id}`}
+                      className="font-medium text-royal-700 hover:underline"
+                    >
+                      {task.recurredFrom.ref}
+                    </Link>
+                  </p>
+                )}
+                {task.nextOccurrence && (
+                  <p className="text-fg-muted">
+                    Next:{' '}
+                    <Link
+                      href={`/tasks/${task.nextOccurrence.id}`}
+                      className="font-medium text-royal-700 hover:underline"
+                    >
+                      {task.nextOccurrence.ref}
+                    </Link>
+                  </p>
+                )}
+              </div>
+            </Card>
+          )}
         </div>
       </div>
     </div>

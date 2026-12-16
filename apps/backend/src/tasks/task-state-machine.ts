@@ -104,6 +104,12 @@ export function allowedActions(
   ) {
     actions.push('postUpdate');
   }
+  if (
+    (actor.role === 'ADMIN' || actor.isAssignee) &&
+    task.status !== 'COMPLETED'
+  ) {
+    actions.push('checklist');
+  }
   // Everyone who can see the task may comment.
   actions.push('comment');
   return actions;

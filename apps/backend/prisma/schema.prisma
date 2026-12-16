@@ -92,6 +92,10 @@ model User {
   docPagesUpdated         DocPage[]               @relation("DocPageEditor")
   docPagesDeleted         DocPage[]               @relation("DocPageDeleter")
   docRevisions            DocRevision[]
+  checklistItemsCreated   TaskChecklistItem[]     @relation("ChecklistCreator")
+  checklistItemsDone      TaskChecklistItem[]     @relation("ChecklistDoneBy")
+  taskDependencies        TaskDependency[]
+  watchedTasks            TaskWatcher[]
   announcements           Announcement[]
   announcementReceipts    AnnouncementRecipient[]
   notifications           Notification[]          @relation("NotificationRecipient")
@@ -157,6 +161,12 @@ enum ProjectStatus {
   ARCHIVED
 }
 
+enum TaskRecurrence {
+  DAILY
+  WEEKLY
+  MONTHLY
+}
+
 enum Priority {
   LOW
   MEDIUM
@@ -204,6 +214,7 @@ model Project {
   attachments  Attachment[]
   meetings     Meeting[]
   docPages     DocPage[]
+  labels       ProjectLabel[]
 
   @@index([status])
   @@index([ownerId])
@@ -276,26 +287,30 @@ enum AssignmentAction {
 /// Status changes only through the workflow in tasks/task-state-machine.ts.
 /// Database safeguard: COMPLETED requires the approving review's id.
 model Task {
-  id                  String      @id @default(uuid()) @db.Uuid
-  projectId           String      @map("project_id") @db.Uuid
+  id                  String          @id @default(uuid()) @db.Uuid
+  projectId           String          @map("project_id") @db.Uuid
   /// Per-project number: the ref is "<project key>-<number>".
   number              Int
-  milestoneId         String?     @map("milestone_id") @db.Uuid
+  milestoneId         String?         @map("milestone_id") @db.Uuid
   title               String
   description         String?
-  status              TaskStatus  @default(TODO)
+  status              TaskStatus      @default(TODO)
   /// Status to return to when the task leaves On Hold.
-  statusBeforeHold    TaskStatus? @map("status_before_hold")
-  priority            Priority    @default(MEDIUM)
-  startDate           DateTime?   @map("start_date") @db.Date
-  dueDate             DateTime?   @map("due_date") @db.Date
-  estimateHours       Decimal?    @map("estimate_hours") @db.Decimal(6, 2)
-  submittedAt         DateTime?   @map("submitted_at") @db.Timestamptz(3)
-  completedAt         DateTime?   @map("completed_at") @db.Timestamptz(3)
-  completedByReviewId String?     @unique @map("completed_by_review_id") @db.Uuid
-  createdById         String      @map("created_by_id") @db.Uuid
-  createdAt           DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt           DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
+  statusBeforeHold    TaskStatus?     @map("status_before_hold")
+  priority            Priority        @default(MEDIUM)
+  startDate           DateTime?       @map("start_date") @db.Date
+  dueDate             DateTime?       @map("due_date") @db.Date
+  estimateHours       Decimal?        @map("estimate_hours") @db.Decimal(6, 2)
+  submittedAt         DateTime?       @map("submitted_at") @db.Timestamptz(3)
+  completedAt         DateTime?       @map("completed_at") @db.Timestamptz(3)
+  completedByReviewId String?         @unique @map("completed_by_review_id") @db.Uuid
+  /// Repeats: when approved, the next occurrence is created.
+  recurrence          TaskRecurrence?
+  /// The task this one was created from when that one was approved.
+  recurredFromId      String?         @unique @map("recurred_from_id") @db.Uuid
+  createdById         String          @map("created_by_id") @db.Uuid
+  createdAt           DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   project           Project                 @relation(fields: [projectId], references: [id], onDelete: Restrict)
   milestone         Milestone?              @relation(fields: [milestoneId], references: [id], onDelete: Restrict)
@@ -309,6 +324,13 @@ model Task {
   workLogs          WorkLog[]
   attachments       Attachment[]
   meetingActionItem MeetingActionItem?
+  recurredFrom      Task?                   @relation("TaskRecurrence", fields: [recurredFromId], references: [id], onDelete: Restrict)
+  nextOccurrence    Task?                   @relation("TaskRecurrence")
+  checklist         TaskChecklistItem[]
+  blockedBy         TaskDependency[]        @relation("DependencyBlocked")
+  blocking          TaskDependency[]        @relation("DependencyBlocker")
+  labels            TaskLabel[]
+  watchers          TaskWatcher[]
 
   @@unique([projectId, number])
   @@index([status])
@@ -575,6 +597,7 @@ enum NotificationType {
   MEETING_UPDATED
   MEETING_CANCELLED
   MEETING_REMINDER
+  TASK_UNBLOCKED
 }
 
 /// In-app notifications. Kept for 180 days.
@@ -776,4 +799,80 @@ model DocRevision {
 
   @@unique([pageId, version])
   @@map("doc_revisions")
+}
+
+/// Small steps inside a task, ticked off by its assignees or the Admin.
+model TaskChecklistItem {
+  id          String    @id @default(uuid()) @db.Uuid
+  taskId      String    @map("task_id") @db.Uuid
+  text        String    @db.VarChar(300)
+  position    Int
+  doneAt      DateTime? @map("done_at") @db.Timestamptz(3)
+  doneById    String?   @map("done_by_id") @db.Uuid
+  createdById String    @map("created_by_id") @db.Uuid
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  task      Task  @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  doneBy    User? @relation("ChecklistDoneBy", fields: [doneById], references: [id], onDelete: Restrict)
+  createdBy User  @relation("ChecklistCreator", fields: [createdById], references: [id], onDelete: Restrict)
+
+  @@index([taskId, position])
+  @@map("task_checklist_items")
+}
+
+/// "Task is blocked by blockedBy": both in the same project, no cycles.
+model TaskDependency {
+  taskId      String   @map("task_id") @db.Uuid
+  blockedById String   @map("blocked_by_id") @db.Uuid
+  createdById String   @map("created_by_id") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  task      Task @relation("DependencyBlocked", fields: [taskId], references: [id], onDelete: Cascade)
+  blockedBy Task @relation("DependencyBlocker", fields: [blockedById], references: [id], onDelete: Cascade)
+  createdBy User @relation(fields: [createdById], references: [id], onDelete: Restrict)
+
+  @@id([taskId, blockedById])
+  @@index([blockedById])
+  @@map("task_dependencies")
+}
+
+/// Labels of a project, managed by the Admin.
+model ProjectLabel {
+  id        String   @id @default(uuid()) @db.Uuid
+  projectId String   @map("project_id") @db.Uuid
+  name      String   @db.VarChar(30)
+  color     String   @db.VarChar(20)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  project Project     @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  tasks   TaskLabel[]
+
+  @@index([projectId])
+  @@map("project_labels")
+}
+
+model TaskLabel {
+  taskId  String @map("task_id") @db.Uuid
+  labelId String @map("label_id") @db.Uuid
+
+  task  Task         @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  label ProjectLabel @relation(fields: [labelId], references: [id], onDelete: Cascade)
+
+  @@id([taskId, labelId])
+  @@index([labelId])
+  @@map("task_labels")
+}
+
+/// People who follow a task without being assigned to it.
+model TaskWatcher {
+  taskId    String   @map("task_id") @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  task Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@id([taskId, userId])
+  @@index([userId])
+  @@map("task_watchers")
 }

@@ -20,6 +20,7 @@ import {
   RotateCcw,
   Send,
   TriangleAlert,
+  Unlink,
 } from 'lucide-react';
 import type { NotificationType, NotificationView } from '@inteflow/shared';
 import { cn } from '@/lib/cn';
@@ -44,6 +45,7 @@ const ICONS: Record<NotificationType, typeof Bell> = {
   MEETING_UPDATED: CalendarSync,
   MEETING_CANCELLED: CalendarX2,
   MEETING_REMINDER: CalendarClock,
+  TASK_UNBLOCKED: Unlink,
 };
 
 /** One notification row (used in the bell and on the Notifications page). */

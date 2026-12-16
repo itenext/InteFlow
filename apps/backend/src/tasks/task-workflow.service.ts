@@ -9,6 +9,7 @@ import {
 } from '../common/audit/audit.service.js';
 import type { AuthUser } from '../auth/auth-user.js';
 import { TaskAccessService } from './task-access.service.js';
+import { TaskExtrasService } from './task-extras.service.js';
 import { taskRef } from './task.mapper.js';
 import { nextStatus, type TransitionAction } from './task-state-machine.js';
 import { TasksService } from './tasks.service.js';
@@ -37,6 +38,7 @@ export class TaskWorkflowService {
     private readonly tasks: TasksService,
     private readonly audit: AuditService,
     private readonly notifications: NotificationsService,
+    private readonly extras: TaskExtrasService,
   ) {}
 
   start(actor: AuthUser, id: string) {
@@ -88,7 +90,7 @@ export class TaskWorkflowService {
     const visible = await this.access.getVisible(actor, id);
     const isAssignee = this.access.isAssignee(actor, visible);
 
-    await this.prisma.$transaction(async (tx) => {
+    const next = await this.prisma.$transaction(async (tx) => {
       const [locked] = await tx.$queryRaw<
         { status: TaskStatus; status_before_hold: TaskStatus | null }[]
       >`SELECT status, status_before_hold FROM tasks WHERE id = ${id}::uuid FOR UPDATE`;
@@ -160,8 +162,25 @@ export class TaskWorkflowService {
         },
         tx,
       );
+      // A repeating task: plan the next one when this one is approved.
+      return action === 'approve'
+        ? this.extras.createNextOccurrence(tx, actor, id)
+        : null;
     });
     await this.notify(actor, action, visible, note);
+    if (action === 'approve') {
+      await this.extras.notifyUnblocked(actor, id);
+      if (next) {
+        await this.notifications.notify({
+          userIds: next.assigneeIds,
+          type: 'TASK_ASSIGNED',
+          entityType: 'TASK',
+          entityId: next.id,
+          title: `${actor.name} assigned you ${next.ref}: ${next.title} (repeats)`,
+          actorId: actor.id,
+        });
+      }
+    }
     return this.tasks.findOne(actor, id);
   }
 
@@ -172,12 +191,21 @@ export class TaskWorkflowService {
     task: {
       id: string;
       title: string;
+      projectId: string;
       assignees: { userId: string }[];
     } & Parameters<typeof taskRef>[0],
     note: string | null,
   ): Promise<void> {
     const ref = `${taskRef(task)}: ${task.title}`;
-    const assignees = task.assignees.map((a) => a.userId);
+    // Watchers hear about review outcomes too.
+    const assignees = [
+      ...new Set([
+        ...task.assignees.map((a) => a.userId),
+        ...(action === 'submit' || action === 'start'
+          ? []
+          : await this.extras.watcherIds(task.id, task.projectId)),
+      ]),
+    ];
     const base = {
       entityType: 'TASK' as const,
       entityId: task.id,
