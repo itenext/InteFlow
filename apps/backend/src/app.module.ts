@@ -12,6 +12,7 @@ import {
 } from './common/throttling/app-throttler.guard.js';
 import { validateEnv, type Env } from './config/env.validation.js';
 import { DatabaseModule } from './database/database.module.js';
+import { DocsModule } from './docs/docs.module.js';
 import { HealthModule } from './health/health.module.js';
 import { MeetingsModule } from './meetings/meetings.module.js';
 import { NotificationsModule } from './notifications/notifications.module.js';
@@ -62,6 +63,7 @@ const FIFTEEN_MINUTES_MS = 15 * 60 * 1000;
     WorkspaceModule,
     CollaborationModule,
     MeetingsModule,
+    DocsModule,
     ReportsModule,
     SettingsModule,
   ],

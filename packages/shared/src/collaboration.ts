@@ -286,7 +286,7 @@ export const NOTIFICATION_PREFERENCES: {
   {
     type: 'MENTIONED',
     label: 'Mentions',
-    description: 'When someone @mentions you in a message or a comment.',
+    description: 'When someone @mentions you in a message, a comment or a doc.',
   },
   {
     type: 'MEETING_INVITED',
@@ -333,6 +333,7 @@ export interface NotificationView {
     | 'ANNOUNCEMENT'
     | 'CONVERSATION'
     | 'MEETING'
+    | 'DOC'
     | 'STORAGE';
   entityId: string | null;
   title: string;
@@ -355,6 +356,8 @@ export function notificationHref(
       return n.entityId ? `/communication?c=${n.entityId}` : '/communication';
     case 'MEETING':
       return n.entityId ? `/meetings/${n.entityId}` : '/meetings';
+    case 'DOC':
+      return n.entityId ? `/docs/${n.entityId}` : '/notifications';
     case 'ANNOUNCEMENT':
       return role === 'ADMIN'
         ? '/communication?tab=announcements'

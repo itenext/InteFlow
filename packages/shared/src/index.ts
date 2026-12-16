@@ -9,3 +9,4 @@ export * from './collaboration.js';
 export * from './reports.js';
 export * from './settings.js';
 export * from './meetings.js';
+export * from './docs.js';

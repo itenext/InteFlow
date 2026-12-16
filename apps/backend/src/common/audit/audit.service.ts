@@ -47,7 +47,10 @@ export type AuditAction =
   | 'settings.updated'
   | 'meeting.created'
   | 'meeting.updated'
-  | 'meeting.cancelled';
+  | 'meeting.cancelled'
+  | 'doc.created'
+  | 'doc.deleted'
+  | 'doc.restored';
 
 export interface AuditEntry {
   actorId: string | null;
