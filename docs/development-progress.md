@@ -11,6 +11,24 @@
 | 7     | Reports and analytics                          | Done (merged) |
 | 8     | Testing and deployment                         | In progress   |
 
+## Before going live — Team chat pack (2026-12-16)
+
+First of three feature packs added before deployment (then Meetings, then Project docs). Attendance stays on hold.
+
+### Built
+
+- @mentions in messages and task comments: type `@` for a list of the people who can read that conversation or task (arrow keys, Enter or Tab). Mentioned names are highlighted (your own name in amber), and the person gets a "mentioned you" notification (a new type that can be muted in My Profile). The server keeps only mentions of people who can read the conversation or task.
+- Threaded replies: "Reply in thread" on any message opens a thread panel beside the conversation (over it on smaller screens). Messages show "N replies · last …". Threads are one level deep.
+- Emoji reactions: a fixed set of eight; click a reaction to add or remove yours; hover shows who reacted.
+- Online status: a green dot on avatars in Communication and Team while the person has InteFlow open.
+- Typing indicator: "Priya is typing…" in the conversation or thread.
+- Migration `mentions_threads_reactions`: `messages.parent_id`, `messages.mention_ids`, `task_comments.mention_ids`, table `message_reactions`, notification type `MENTIONED`.
+
+### Verified
+
+- 5 new end-to-end tests (mention filtering and notifications, muting, threads and their rules, reactions, task-comment mentions and edits, presence and typing over Socket.IO, 404 for outsiders), plus the full suite.
+- Two people in two browsers, light and dark: mention list, highlighting, typing, reaction, thread reply arriving live, mention notification.
+
 ## Stage 8 — Local setup on your PC (part 1, 2026-12-15)
 
 Hosting and the domain are on hold (your decision): InteFlow runs on one PC first. No paid provider was chosen or signed up for.

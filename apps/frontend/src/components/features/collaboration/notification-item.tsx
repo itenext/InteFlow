@@ -2,6 +2,7 @@
 
 import {
   AlarmClock,
+  AtSign,
   Bell,
   CalendarX,
   CircleCheck,
@@ -34,6 +35,7 @@ const ICONS: Record<NotificationType, typeof Bell> = {
   TASK_OVERDUE: CalendarX,
   TASK_UPDATE_POSTED: NotebookPen,
   MESSAGE_RECEIVED: MessagesSquare,
+  MENTIONED: AtSign,
 };
 
 /** One notification row (used in the bell and on the Notifications page). */

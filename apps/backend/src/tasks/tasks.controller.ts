@@ -17,6 +17,7 @@ import type {
   ApiSuccess,
   CalendarItem,
   TaskAssignmentHistoryView,
+  MentionCandidate,
   TaskCommentView,
   TaskDetail,
   TaskReviewView,
@@ -226,6 +227,15 @@ export class TasksController {
     @Body() dto: CreateTaskUpdateDto,
   ): Promise<TaskUpdateView[]> {
     return this.discussion.postUpdate(actor, id, dto);
+  }
+
+  @Get(':id/people')
+  @ApiOperation({ summary: 'Who can be @mentioned on this task' })
+  people(
+    @CurrentUser() actor: AuthUser,
+    @Id() id: string,
+  ): Promise<MentionCandidate[]> {
+    return this.discussion.people(actor, id);
   }
 
   @Get(':id/comments')

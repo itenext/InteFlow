@@ -119,6 +119,8 @@ export interface TaskCommentView {
   author: UserRef;
   /** null when deleted. */
   body: string | null;
+  /** People @mentioned in the body, for highlighting. */
+  mentions: Pick<UserRef, 'id' | 'name'>[];
   editedAt: string | null;
   deletedAt: string | null;
   createdAt: string;

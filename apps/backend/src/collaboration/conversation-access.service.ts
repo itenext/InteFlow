@@ -24,6 +24,13 @@ const include = {
   },
 } as const;
 
+const participantSelect = { id: true, name: true, role: true } as const;
+export interface Participant {
+  id: string;
+  name: string;
+  role: 'ADMIN' | 'MEMBER';
+}
+
 /**
  * The one place that decides who can read a conversation.
  * - DIRECT: only its two people.
@@ -71,20 +78,18 @@ export class ConversationAccessService {
   }
 
   /** Everyone who should receive live events for this conversation. */
-  async participants(
-    conversation: Conversation,
-  ): Promise<{ id: string; role: 'ADMIN' | 'MEMBER' }[]> {
+  async participants(conversation: Conversation): Promise<Participant[]> {
     if (conversation.type === 'DIRECT') {
       const members = await this.prisma.conversationMember.findMany({
         where: { conversationId: conversation.id, user: { isActive: true } },
-        select: { user: { select: { id: true, role: true } } },
+        select: { user: { select: participantSelect } },
       });
       return members.map((m) => m.user);
     }
     const [admins, members] = await Promise.all([
       this.prisma.user.findMany({
         where: { role: 'ADMIN', isActive: true },
-        select: { id: true, role: true },
+        select: participantSelect,
       }),
       this.prisma.projectMember.findMany({
         where: {
@@ -92,9 +97,14 @@ export class ConversationAccessService {
           removedAt: null,
           user: { isActive: true },
         },
-        select: { user: { select: { id: true, role: true } } },
+        select: { user: { select: participantSelect } },
       }),
     ]);
-    return [...admins, ...members.map((m) => m.user)];
+    // An Admin who is also listed as a member appears once.
+    const seen = new Map<string, Participant>();
+    for (const person of [...admins, ...members.map((m) => m.user)]) {
+      seen.set(person.id, person);
+    }
+    return [...seen.values()];
   }
 }

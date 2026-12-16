@@ -7,8 +7,10 @@ import type {
   ConversationView,
   DirectoryUser,
   DownloadTicket,
+  MentionCandidate,
   MessageView,
   NotificationPreferences,
+  ReactionView,
   NotificationType,
   NotificationView,
   StorageUsage,
@@ -77,9 +79,15 @@ export function openDirect(userId: string): Promise<ConversationView> {
 
 export function listMessages(
   conversationId: string,
-  params: { before?: string; after?: string; limit?: number } = {},
+  params: {
+    before?: string;
+    after?: string;
+    limit?: number;
+    thread?: string;
+  } = {},
 ): Promise<MessageView[]> {
   const query = new URLSearchParams();
+  if (params.thread) query.set('thread', params.thread);
   if (params.before) query.set('before', params.before);
   if (params.after) query.set('after', params.after);
   if (params.limit) query.set('limit', String(params.limit));
@@ -88,12 +96,48 @@ export function listMessages(
 
 export function sendMessage(
   conversationId: string,
-  input: { body: string; attachmentIds: string[] },
+  input: {
+    body: string;
+    attachmentIds: string[];
+    parentId?: string;
+    mentionIds?: string[];
+  },
 ): Promise<MessageView> {
   return apiRequest(`/conversations/${conversationId}/messages`, {
     method: 'POST',
     body: json(input),
   });
+}
+
+export function conversationMembers(
+  conversationId: string,
+): Promise<MentionCandidate[]> {
+  return apiRequest(`/conversations/${conversationId}/members`);
+}
+
+export function toggleReaction(
+  messageId: string,
+  emoji: string,
+): Promise<ReactionView[]> {
+  return apiRequest(`/messages/${messageId}/reactions`, {
+    method: 'POST',
+    body: json({ emoji }),
+  });
+}
+
+export function sendTyping(
+  conversationId: string,
+  parentId: string | null,
+): Promise<void> {
+  return apiRequest(`/conversations/${conversationId}/typing`, {
+    method: 'POST',
+    body: json(parentId ? { parentId } : {}),
+  });
+}
+
+export async function getPresence(): Promise<string[]> {
+  const result = await apiRequest<{ online: string[] }>('/presence');
+  return result.online;
 }
 
 export function markConversationRead(conversationId: string): Promise<void> {

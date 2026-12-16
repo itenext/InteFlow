@@ -82,6 +82,7 @@ model User {
   conversationMemberships ConversationMember[]
   sentMessages            Message[]               @relation("MessageSender")
   deletedMessages         Message[]               @relation("MessageDeletedBy")
+  messageReactions        MessageReaction[]
   announcements           Announcement[]
   announcementReceipts    AnnouncementRecipient[]
   notifications           Notification[]          @relation("NotificationRecipient")
@@ -355,13 +356,15 @@ model TaskUpdate {
 }
 
 model TaskComment {
-  id        String    @id @default(uuid()) @db.Uuid
-  taskId    String    @map("task_id") @db.Uuid
-  authorId  String    @map("author_id") @db.Uuid
-  body      String
-  editedAt  DateTime? @map("edited_at") @db.Timestamptz(3)
-  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(3)
-  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  id         String    @id @default(uuid()) @db.Uuid
+  taskId     String    @map("task_id") @db.Uuid
+  authorId   String    @map("author_id") @db.Uuid
+  body       String
+  /// People @mentioned in the body (checked to be able to see the task).
+  mentionIds String[]  @default([]) @map("mention_ids") @db.Uuid
+  editedAt   DateTime? @map("edited_at") @db.Timestamptz(3)
+  deletedAt  DateTime? @map("deleted_at") @db.Timestamptz(3)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
 
   task   Task @relation(fields: [taskId], references: [id], onDelete: Restrict)
   author User @relation(fields: [authorId], references: [id], onDelete: Restrict)
@@ -465,18 +468,40 @@ model Message {
   id             String    @id @default(uuid()) @db.Uuid
   conversationId String    @map("conversation_id") @db.Uuid
   senderId       String    @map("sender_id") @db.Uuid
+  /// Set on a thread reply: the top-level message it answers.
+  parentId       String?   @map("parent_id") @db.Uuid
   body           String
+  /// People @mentioned in the body (checked to be in the conversation).
+  mentionIds     String[]  @default([]) @map("mention_ids") @db.Uuid
   createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   deletedAt      DateTime? @map("deleted_at") @db.Timestamptz(3)
   deletedById    String?   @map("deleted_by_id") @db.Uuid
 
-  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Restrict)
-  sender       User         @relation("MessageSender", fields: [senderId], references: [id], onDelete: Restrict)
-  deletedBy    User?        @relation("MessageDeletedBy", fields: [deletedById], references: [id], onDelete: Restrict)
+  conversation Conversation      @relation(fields: [conversationId], references: [id], onDelete: Restrict)
+  sender       User              @relation("MessageSender", fields: [senderId], references: [id], onDelete: Restrict)
+  deletedBy    User?             @relation("MessageDeletedBy", fields: [deletedById], references: [id], onDelete: Restrict)
+  parent       Message?          @relation("MessageThread", fields: [parentId], references: [id], onDelete: Restrict)
+  replies      Message[]         @relation("MessageThread")
   attachments  Attachment[]
+  reactions    MessageReaction[]
 
   @@index([conversationId, createdAt])
+  @@index([parentId, createdAt])
   @@map("messages")
+}
+
+/// One emoji reaction by one person on one message.
+model MessageReaction {
+  messageId String   @map("message_id") @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  emoji     String   @db.VarChar(16)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  message Message @relation(fields: [messageId], references: [id], onDelete: Restrict)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@id([messageId, userId, emoji])
+  @@map("message_reactions")
 }
 
 enum AnnouncementStatus {
@@ -533,6 +558,7 @@ enum NotificationType {
   TASK_OVERDUE
   TASK_UPDATE_POSTED
   MESSAGE_RECEIVED
+  MENTIONED
 }
 
 /// In-app notifications. Kept for 180 days.

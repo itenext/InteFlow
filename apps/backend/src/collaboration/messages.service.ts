@@ -4,7 +4,12 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import type { ConversationView, MessageView } from '@inteflow/shared';
+import type {
+  ConversationView,
+  MentionCandidate,
+  MessageView,
+  ReactionView,
+} from '@inteflow/shared';
 import { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../database/prisma.service.js';
 import { AuditService } from '../common/audit/audit.service.js';
@@ -24,10 +29,22 @@ import {
   type ConversationWithContext,
 } from './conversation-access.service.js';
 import type { ListMessagesQuery, SendMessageDto } from './dto/message.dto.js';
+import { MentionsService } from '../notifications/mentions.service.js';
 
 const messageInclude = {
   sender: userRefSelect,
   attachments: { where: liveAttachment, include: attachmentInclude },
+  reactions: {
+    include: { user: { select: { id: true, name: true } } },
+    orderBy: { createdAt: 'asc' },
+  },
+  replies: {
+    where: { deletedAt: null },
+    select: { createdAt: true },
+    orderBy: { createdAt: 'desc' },
+    take: 1,
+  },
+  _count: { select: { replies: { where: { deletedAt: null } } } },
 } as const;
 type MessageRow = Prisma.MessageGetPayload<{ include: typeof messageInclude }>;
 
@@ -44,6 +61,7 @@ export class MessagesService {
     private readonly realtime: RealtimeGateway,
     private readonly audit: AuditService,
     private readonly notifications: NotificationsService,
+    private readonly mentions: MentionsService,
   ) {}
 
   async listConversations(actor: AuthUser): Promise<ConversationView[]> {
@@ -148,11 +166,28 @@ export class MessagesService {
     const conversation = await this.access.getVisible(actor, conversationId);
     const editable = this.access.canSend(actor, conversation);
     const limit = query.limit ?? 50;
+    // The main list holds top-level messages; a thread holds its replies.
+    let parentId: string | null = null;
+    if (query.thread) {
+      await this.findThreadParent(conversationId, query.thread, false);
+      parentId = query.thread;
+    }
 
     let rows: MessageRow[];
-    if (query.after) {
+    if (query.thread && !query.after && !query.before) {
       rows = await this.prisma.message.findMany({
-        where: { conversationId, createdAt: { gt: new Date(query.after) } },
+        where: { conversationId, parentId },
+        include: messageInclude,
+        orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+        take: 500,
+      });
+    } else if (query.after) {
+      rows = await this.prisma.message.findMany({
+        where: {
+          conversationId,
+          parentId,
+          createdAt: { gt: new Date(query.after) },
+        },
         include: messageInclude,
         orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
         take: 200,
@@ -160,14 +195,14 @@ export class MessagesService {
     } else {
       if (query.before) {
         const cursor = await this.prisma.message.findFirst({
-          where: { id: query.before, conversationId },
+          where: { id: query.before, conversationId, parentId },
           select: { id: true },
         });
         if (!cursor) throw new NotFoundException('Message not found.');
       }
       rows = (
         await this.prisma.message.findMany({
-          where: { conversationId },
+          where: { conversationId, parentId },
           include: messageInclude,
           orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
           take: limit,
@@ -175,7 +210,20 @@ export class MessagesService {
         })
       ).reverse();
     }
-    return rows.map((r) => this.toMessageView(actor, r, editable));
+    const names = await this.mentions.names(rows.flatMap((r) => r.mentionIds));
+    return rows.map((r) => this.toMessageView(actor, r, editable, names));
+  }
+
+  /** People who can be @mentioned here: everyone who can read it. */
+  async mentionCandidates(
+    actor: AuthUser,
+    conversationId: string,
+  ): Promise<MentionCandidate[]> {
+    const conversation = await this.access.getVisible(actor, conversationId);
+    const people = await this.access.participants(conversation);
+    return people
+      .map(({ id, name, role }) => ({ id, name, role }))
+      .sort((a, b) => a.name.localeCompare(b.name));
   }
 
   async send(
@@ -196,10 +244,27 @@ export class MessagesService {
       throw new BadRequestException('Write a message or attach a file.');
     }
 
+    const parentId = dto.parentId ?? null;
+    if (parentId) await this.findThreadParent(conversationId, parentId, true);
+    const people = await this.access.participants(conversation);
+    // Only people who can read the conversation can be mentioned.
+    const mentionIds = this.mentions.filter(
+      dto.mentionIds,
+      people.map((p) => p.id),
+      actor.id,
+    );
+
     const now = new Date();
     const id = await this.prisma.$transaction(async (tx) => {
       const message = await tx.message.create({
-        data: { conversationId, senderId: actor.id, body, createdAt: now },
+        data: {
+          conversationId,
+          senderId: actor.id,
+          parentId,
+          body,
+          mentionIds,
+          createdAt: now,
+        },
       });
       await linkUploadedFiles(
         tx,
@@ -224,26 +289,100 @@ export class MessagesService {
       where: { id },
       include: messageInclude,
     });
-    const people = await this.access.participants(conversation);
+    const names = await this.mentions.names(mentionIds);
     for (const person of people) {
       // Each person gets their own view (what they may delete differs).
       this.realtime.emitToUsers(
         [person.id],
         'message:new',
-        this.toMessageView(person, row, true),
+        this.toMessageView(person, row, true, names),
       );
     }
     await this.notifications.markConversationRead(actor.id, conversationId);
+    const where =
+      conversation.type === 'PROJECT'
+        ? `in ${conversation.project?.name ?? 'a project'}`
+        : 'in a direct message';
+    await this.notifications.notify({
+      userIds: mentionIds,
+      type: 'MENTIONED',
+      entityType: 'CONVERSATION',
+      entityId: conversationId,
+      title: `${actor.name} mentioned you ${where}`,
+      actorId: actor.id,
+    });
+    // Mentioned people already got a notification for this message.
+    const mentioned = new Set(mentionIds);
     await this.notifications.notifyConversation({
       conversationId,
-      userIds: people.map((p) => p.id),
+      userIds: people.map((p) => p.id).filter((id) => !mentioned.has(id)),
       actorId: actor.id,
       title:
         conversation.type === 'PROJECT'
           ? `New messages in ${conversation.project?.name ?? 'a project'}, latest from ${actor.name}`
           : `${actor.name} sent you a message`,
     });
-    return this.toMessageView(actor, row, true);
+    return this.toMessageView(actor, row, true, names);
+  }
+
+  /** Adds the reaction, or takes it away if the person already added it. */
+  async toggleReaction(
+    actor: AuthUser,
+    messageId: string,
+    emoji: string,
+  ): Promise<ReactionView[]> {
+    const { message, conversation } = await this.findVisibleMessage(
+      actor,
+      messageId,
+    );
+    if (message.deletedAt) {
+      throw new BadRequestException('This message was deleted.');
+    }
+    if (!this.access.canSend(actor, conversation)) {
+      throw new BadRequestException('This conversation is read-only.');
+    }
+    const key = { messageId, userId: actor.id, emoji };
+    const removed = await this.prisma.messageReaction.deleteMany({
+      where: key,
+    });
+    if (removed.count === 0) {
+      try {
+        await this.prisma.messageReaction.create({ data: key });
+      } catch (error) {
+        // A double click: the first one already added it.
+        if (!isUniqueViolation(error)) throw error;
+      }
+    }
+    const rows = await this.prisma.messageReaction.findMany({
+      where: { messageId },
+      include: { user: { select: { id: true, name: true } } },
+      orderBy: { createdAt: 'asc' },
+    });
+    const reactions = groupReactions(rows);
+    this.realtime.emitToUsers(
+      (await this.access.participants(conversation)).map((p) => p.id),
+      'message:reactions',
+      { conversationId: conversation.id, messageId, reactions },
+    );
+    return reactions;
+  }
+
+  /** Tells the others in the conversation that this person is writing. */
+  async typing(
+    actor: AuthUser,
+    conversationId: string,
+    parentId: string | undefined,
+  ): Promise<void> {
+    const conversation = await this.access.getVisible(actor, conversationId);
+    if (!this.access.canSend(actor, conversation)) return;
+    const others = (await this.access.participants(conversation))
+      .map((p) => p.id)
+      .filter((id) => id !== actor.id);
+    this.realtime.emitToUsers(others, 'typing', {
+      conversationId,
+      parentId: parentId ?? null,
+      user: { id: actor.id, name: actor.name },
+    });
   }
 
   async markRead(actor: AuthUser, conversationId: string): Promise<void> {
@@ -262,15 +401,10 @@ export class MessagesService {
 
   /** The sender, or the Admin, can delete a message. It shows as deleted. */
   async deleteMessage(actor: AuthUser, messageId: string): Promise<void> {
-    const message = await this.prisma.message.findUnique({
-      where: { id: messageId },
-    });
-    if (!message) throw new NotFoundException('Message not found.');
-    const conversation = await this.access
-      .getVisible(actor, message.conversationId)
-      .catch(() => {
-        throw new NotFoundException('Message not found.');
-      });
+    const { message, conversation } = await this.findVisibleMessage(
+      actor,
+      messageId,
+    );
     if (message.deletedAt) return;
     if (message.senderId !== actor.id && actor.role !== 'ADMIN') {
       throw new ForbiddenException('You can only delete your own messages.');
@@ -303,7 +437,11 @@ export class MessagesService {
     this.realtime.emitToUsers(
       (await this.access.participants(conversation)).map((p) => p.id),
       'message:deleted',
-      { conversationId: conversation.id, messageId },
+      {
+        conversationId: conversation.id,
+        messageId,
+        parentId: message.parentId,
+      },
     );
   }
 
@@ -326,6 +464,39 @@ export class MessagesService {
   }
 
   // -------------------------------------------------------------------------
+
+  /** A message the person can see, or 404 (never a hint that it exists). */
+  private async findVisibleMessage(actor: AuthUser, messageId: string) {
+    const message = await this.prisma.message.findUnique({
+      where: { id: messageId },
+    });
+    if (!message) throw new NotFoundException('Message not found.');
+    const conversation = await this.access
+      .getVisible(actor, message.conversationId)
+      .catch(() => {
+        throw new NotFoundException('Message not found.');
+      });
+    return { message, conversation };
+  }
+
+  /** Threads are one level deep: replies hang off a top-level message. */
+  private async findThreadParent(
+    conversationId: string,
+    parentId: string,
+    forReply: boolean,
+  ): Promise<void> {
+    const parent = await this.prisma.message.findFirst({
+      where: { id: parentId, conversationId },
+      select: { parentId: true, deletedAt: true },
+    });
+    if (!parent) throw new NotFoundException('Message not found.');
+    if (parent.parentId) {
+      throw new BadRequestException('Reply to the first message of a thread.');
+    }
+    if (forReply && parent.deletedAt) {
+      throw new BadRequestException('This message was deleted.');
+    }
+  }
 
   private async unreadByConversation(
     actor: AuthUser,
@@ -391,22 +562,44 @@ export class MessagesService {
     viewer: Pick<AuthUser, 'id' | 'role'>,
     row: MessageRow,
     editable: boolean,
+    names: Map<string, string>,
   ): MessageView {
     const deleted = row.deletedAt !== null;
     return {
       id: row.id,
       conversationId: row.conversationId,
+      parentId: row.parentId,
       sender: row.sender,
       body: deleted ? '' : row.body,
+      mentions: deleted ? [] : this.mentions.refs(row.mentionIds, names),
       createdAt: row.createdAt.toISOString(),
       deleted,
       attachments: deleted
         ? []
         : row.attachments.map((a) => toAttachmentView(a, viewer, editable)),
+      reactions: deleted ? [] : groupReactions(row.reactions),
+      replyCount: row._count.replies,
+      lastReplyAt: row.replies[0]?.createdAt.toISOString() ?? null,
       canDelete:
         !deleted &&
         editable &&
         (row.senderId === viewer.id || viewer.role === 'ADMIN'),
     };
   }
+}
+
+/** One entry per emoji, in the order each was first used. */
+function groupReactions(
+  rows: { emoji: string; user: { id: string; name: string } }[],
+): ReactionView[] {
+  const byEmoji = new Map<string, ReactionView>();
+  for (const row of rows) {
+    let entry = byEmoji.get(row.emoji);
+    if (!entry) {
+      entry = { emoji: row.emoji, users: [] };
+      byEmoji.set(row.emoji, entry);
+    }
+    entry.users.push(row.user);
+  }
+  return [...byEmoji.values()];
 }

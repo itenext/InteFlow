@@ -367,6 +367,211 @@ describe('Collaboration: notifications, messages, announcements, files (e2e)', (
     });
   });
 
+  describe('mentions, threads and reactions', () => {
+    let conversationId: string;
+    const send = (who: Person, body: object, status = 201) =>
+      http()
+        .post(`/api/v1/conversations/${conversationId}/messages`)
+        .set(bearer(who.session))
+        .send(body)
+        .expect(status);
+
+    beforeEach(async () => {
+      conversationId = (
+        await prisma.conversation.findUniqueOrThrow({ where: { projectId } })
+      ).id;
+    });
+
+    it('lists who can be mentioned and drops anyone who cannot read it', async () => {
+      const members = await http()
+        .get(`/api/v1/conversations/${conversationId}/members`)
+        .set(bearer(alice.session))
+        .expect(200);
+      expect(members.body.data.map((m: { id: string }) => m.id).sort()).toEqual(
+        [admin.id, alice.id, bob.id].sort(),
+      );
+      await http()
+        .get(`/api/v1/conversations/${conversationId}/members`)
+        .set(bearer(outsider.session))
+        .expect(404);
+
+      const sent = await send(alice, {
+        body: '@Bob and @Outsider please look',
+        mentionIds: [bob.id, outsider.id, alice.id],
+      });
+      expect(sent.body.data.mentions.map((m: { id: string }) => m.id)).toEqual([
+        bob.id,
+      ]);
+
+      // Bob gets a mention (not a second "new messages" one); the outsider
+      // gets nothing; the Admin gets the usual message notification.
+      const about = async (who: Person) =>
+        (await notifications(who))
+          .map((n) => n.type)
+          .filter((t) => t === 'MENTIONED' || t === 'MESSAGE_RECEIVED');
+      expect(await about(bob)).toEqual(['MENTIONED']);
+      expect(await about(outsider)).toEqual([]);
+      expect(await about(admin)).toEqual(['MESSAGE_RECEIVED']);
+
+      // Muting mentions is respected.
+      await http()
+        .put('/api/v1/notifications/preferences')
+        .set(bearer(bob.session))
+        .send({ muted: ['MENTIONED'] })
+        .expect(200);
+      await send(alice, { body: '@Bob again', mentionIds: [bob.id] });
+      expect(
+        (await notifications(bob)).filter((n) => n.type === 'MENTIONED'),
+      ).toHaveLength(1);
+    });
+
+    it('keeps replies in one-level threads', async () => {
+      const parent = (await send(alice, { body: 'Plan for Monday?' })).body
+        .data;
+      const reply = (
+        await send(bob, { body: 'Looks good', parentId: parent.id })
+      ).body.data;
+      expect(reply.parentId).toBe(parent.id);
+      // No replies to replies, and no replies to other conversations.
+      await send(alice, { body: 'nested', parentId: reply.id }, 400);
+      const direct = await http()
+        .post('/api/v1/conversations/direct')
+        .set(bearer(alice.session))
+        .send({ userId: bob.id })
+        .expect(200);
+      await http()
+        .post(`/api/v1/conversations/${direct.body.data.id}/messages`)
+        .set(bearer(alice.session))
+        .send({ body: 'x', parentId: parent.id })
+        .expect(404);
+
+      const main = await http()
+        .get(`/api/v1/conversations/${conversationId}/messages`)
+        .set(bearer(alice.session))
+        .expect(200);
+      expect(main.body.data).toHaveLength(1);
+      expect(main.body.data[0]).toMatchObject({
+        id: parent.id,
+        replyCount: 1,
+        lastReplyAt: reply.createdAt,
+      });
+      const thread = await http()
+        .get(
+          `/api/v1/conversations/${conversationId}/messages?thread=${parent.id}`,
+        )
+        .set(bearer(alice.session))
+        .expect(200);
+      expect(thread.body.data.map((m: { body: string }) => m.body)).toEqual([
+        'Looks good',
+      ]);
+      await http()
+        .get(
+          `/api/v1/conversations/${conversationId}/messages?thread=${parent.id}`,
+        )
+        .set(bearer(outsider.session))
+        .expect(404);
+
+      // A deleted reply drops out of the count; a deleted parent takes no
+      // new replies.
+      await http()
+        .delete(`/api/v1/messages/${reply.id}`)
+        .set(bearer(bob.session))
+        .expect(204);
+      const recount = await http()
+        .get(`/api/v1/conversations/${conversationId}/messages`)
+        .set(bearer(alice.session))
+        .expect(200);
+      expect(recount.body.data[0].replyCount).toBe(0);
+      await http()
+        .delete(`/api/v1/messages/${parent.id}`)
+        .set(bearer(alice.session))
+        .expect(204);
+      await send(bob, { body: 'late', parentId: parent.id }, 400);
+    });
+
+    it('toggles reactions from the allowed set', async () => {
+      const message = (await send(alice, { body: 'Shipped!' })).body.data;
+      const react = (who: Person, emoji: string, status = 200) =>
+        http()
+          .post(`/api/v1/messages/${message.id}/reactions`)
+          .set(bearer(who.session))
+          .send({ emoji })
+          .expect(status);
+
+      await react(bob, '🎉');
+      const both = await react(admin, '🎉');
+      expect(both.body.data).toEqual([
+        {
+          emoji: '🎉',
+          users: [
+            expect.objectContaining({ id: bob.id }),
+            expect.objectContaining({ id: admin.id }),
+          ],
+        },
+      ]);
+      const off = await react(bob, '🎉');
+      expect(off.body.data[0].users.map((u: { id: string }) => u.id)).toEqual([
+        admin.id,
+      ]);
+      await react(bob, '💩', 400);
+      await react(outsider, '👍', 404);
+
+      const list = await http()
+        .get(`/api/v1/conversations/${conversationId}/messages`)
+        .set(bearer(alice.session))
+        .expect(200);
+      expect(list.body.data[0].reactions).toHaveLength(1);
+    });
+
+    it('notifies people mentioned in task comments, once', async () => {
+      const task = await createTask([alice.id]);
+      const people = await http()
+        .get(`/api/v1/tasks/${task.id}/people`)
+        .set(bearer(alice.session))
+        .expect(200);
+      expect(people.body.data.map((p: { id: string }) => p.id).sort()).toEqual(
+        [admin.id, alice.id, bob.id].sort(),
+      );
+      await http()
+        .get(`/api/v1/tasks/${task.id}/people`)
+        .set(bearer(outsider.session))
+        .expect(404);
+
+      const posted = await http()
+        .post(`/api/v1/tasks/${task.id}/comments`)
+        .set(bearer(alice.session))
+        .send({
+          body: '@Bob can you check?',
+          mentionIds: [bob.id, outsider.id],
+        })
+        .expect(201);
+      const comment = posted.body.data[0];
+      expect(comment.mentions.map((m: { id: string }) => m.id)).toEqual([
+        bob.id,
+      ]);
+      expect(
+        (await notifications(bob)).filter((n) => n.type === 'MENTIONED'),
+      ).toHaveLength(1);
+      expect(await notifications(outsider)).toHaveLength(0);
+
+      // Editing notifies only people newly mentioned.
+      await http()
+        .patch(`/api/v1/tasks/${task.id}/comments/${comment.id}`)
+        .set(bearer(alice.session))
+        .send({
+          body: '@Bob @Admin can you check?',
+          mentionIds: [bob.id, admin.id],
+        })
+        .expect(200);
+      expect(
+        (await notifications(bob)).filter((n) => n.type === 'MENTIONED'),
+      ).toHaveLength(1);
+      expect(
+        (await notifications(admin)).filter((n) => n.type === 'MENTIONED'),
+      ).toHaveLength(1);
+    });
+  });
+
   describe('announcements', () => {
     it('lets only the Admin write; members see published ones and read receipts count', async () => {
       await http()
@@ -697,7 +902,10 @@ describe('Collaboration: notifications, messages, announcements, files (e2e)', (
         once(outsiderSocket, 'connect'),
       ]);
       let outsiderGot = 0;
-      outsiderSocket.onAny(() => (outsiderGot += 1));
+      // Online status is shared with everyone; nothing else should arrive.
+      outsiderSocket.onAny((event: string) => {
+        if (event !== 'presence:update') outsiderGot += 1;
+      });
       try {
         const notification = once<{ type: string }>(
           aliceSocket,
@@ -727,6 +935,64 @@ describe('Collaboration: notifications, messages, announcements, files (e2e)', (
       } finally {
         aliceSocket.close();
         outsiderSocket.close();
+      }
+    });
+
+    it('shares who is online and who is typing', async () => {
+      const presence = async () =>
+        (
+          await http()
+            .get('/api/v1/presence')
+            .set(bearer(alice.session))
+            .expect(200)
+        ).body.data.online as string[];
+      const bobSocket = connect(bob.session.accessToken);
+      let aliceSocket: Socket | undefined;
+      try {
+        // Bob first hears about himself, then about Alice.
+        await once(bobSocket, 'presence:update');
+        const online = once<{ userId: string; online: boolean }>(
+          bobSocket,
+          'presence:update',
+        );
+        aliceSocket = connect(alice.session.accessToken);
+        expect(await online).toEqual({ userId: alice.id, online: true });
+        expect(await presence()).toEqual(
+          expect.arrayContaining([alice.id, bob.id]),
+        );
+
+        const conversation = await prisma.conversation.findUniqueOrThrow({
+          where: { projectId },
+        });
+        const typing = once<{ user: { id: string }; parentId: null }>(
+          bobSocket,
+          'typing',
+        );
+        await http()
+          .post(`/api/v1/conversations/${conversation.id}/typing`)
+          .set(bearer(alice.session))
+          .send({})
+          .expect(204);
+        expect(await typing).toMatchObject({
+          user: { id: alice.id },
+          parentId: null,
+        });
+        await http()
+          .post(`/api/v1/conversations/${conversation.id}/typing`)
+          .set(bearer(outsider.session))
+          .send({})
+          .expect(404);
+
+        const offline = once<{ userId: string; online: boolean }>(
+          bobSocket,
+          'presence:update',
+        );
+        aliceSocket.close();
+        expect(await offline).toEqual({ userId: alice.id, online: false });
+        expect(await presence()).not.toContain(alice.id);
+      } finally {
+        aliceSocket?.close();
+        bobSocket.close();
       }
     });
 

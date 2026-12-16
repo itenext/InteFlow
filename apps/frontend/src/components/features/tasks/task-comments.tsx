@@ -1,7 +1,16 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import type { TaskCommentView, TaskDetail } from '@inteflow/shared';
+import { useEffect, useRef, useState } from 'react';
+import type {
+  MentionCandidate,
+  TaskCommentView,
+  TaskDetail,
+} from '@inteflow/shared';
+import {
+  MentionText,
+  MentionTextarea,
+  mentionIdsIn,
+} from '@/components/features/collaboration/mentions';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/contexts/auth-context';
@@ -22,6 +31,10 @@ export function TaskComments({ task }: { task: TaskDetail }) {
     null,
   );
   const [busy, setBusy] = useState(false);
+  const [people, setPeople] = useState<MentionCandidate[]>([]);
+  // People picked from the @ list (tells apart two people with one name).
+  const picked = useRef(new Set<string>());
+  const pick = (person: MentionCandidate) => picked.current.add(person.id);
   const canComment = task.allowedActions.includes('comment');
 
   useEffect(() => {
@@ -30,6 +43,11 @@ export function TaskComments({ task }: { task: TaskDetail }) {
       .listComments(task.id)
       .then((list) => active && setComments(list))
       .catch((err) => active && setError(errorMessage(err)));
+    // Who can be @mentioned (a missing list only turns suggestions off).
+    tasksApi
+      .taskPeople(task.id)
+      .then((list) => active && setPeople(list))
+      .catch(() => undefined);
     return () => {
       active = false;
     };
@@ -88,20 +106,28 @@ export function TaskComments({ task }: { task: TaskDetail }) {
                   onSubmit={(e) => {
                     e.preventDefault();
                     void run(
-                      () => tasksApi.editComment(task.id, c.id, editing.body),
+                      () =>
+                        tasksApi.editComment(
+                          task.id,
+                          c.id,
+                          editing.body,
+                          mentionIdsIn(editing.body, people, picked.current),
+                        ),
                       () => setEditing(null),
                     );
                   }}
                 >
-                  <textarea
+                  <MentionTextarea
                     aria-label="Edit comment"
                     rows={3}
                     required
                     maxLength={5000}
                     value={editing.body}
-                    onChange={(e) =>
-                      setEditing({ id: c.id, body: e.target.value })
+                    onValueChange={(value) =>
+                      setEditing({ id: c.id, body: value })
                     }
+                    candidates={people}
+                    onPick={pick}
                     className={textareaClass}
                   />
                   <div className="flex gap-2">
@@ -123,7 +149,7 @@ export function TaskComments({ task }: { task: TaskDetail }) {
                 </p>
               ) : (
                 <p className="mt-0.5 whitespace-pre-line text-sm text-fg-muted">
-                  {c.body}
+                  <MentionText body={c.body ?? ''} mentions={c.mentions} />
                 </p>
               )}
               {editing?.id !== c.id && (c.canEdit || c.canDelete) && (
@@ -163,19 +189,26 @@ export function TaskComments({ task }: { task: TaskDetail }) {
           onSubmit={(e) => {
             e.preventDefault();
             void run(
-              () => tasksApi.addComment(task.id, body),
+              () =>
+                tasksApi.addComment(
+                  task.id,
+                  body,
+                  mentionIdsIn(body, people, picked.current),
+                ),
               () => setBody(''),
             );
           }}
         >
-          <textarea
+          <MentionTextarea
             aria-label="Write a comment"
             rows={3}
             required
             maxLength={5000}
-            placeholder="Write a comment"
+            placeholder="Write a comment. Type @ to mention someone"
             value={body}
-            onChange={(e) => setBody(e.target.value)}
+            onValueChange={setBody}
+            candidates={people}
+            onPick={pick}
             className={textareaClass}
           />
           <div className="flex justify-end">

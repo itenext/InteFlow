@@ -1,6 +1,7 @@
 import type {
   ApiSuccess,
   CalendarItem,
+  MentionCandidate,
   Priority,
   TaskAssignmentHistoryView,
   TaskCommentView,
@@ -130,18 +131,26 @@ export const postUpdate = (
 export const listComments = (id: string): Promise<TaskCommentView[]> =>
   apiRequest(`/tasks/${id}/comments`);
 
+export const taskPeople = (id: string): Promise<MentionCandidate[]> =>
+  apiRequest(`/tasks/${id}/people`);
+
 export const addComment = (
   id: string,
   body: string,
+  mentionIds: string[],
 ): Promise<TaskCommentView[]> =>
-  apiRequest(`/tasks/${id}/comments`, send('POST', { body }));
+  apiRequest(`/tasks/${id}/comments`, send('POST', { body, mentionIds }));
 
 export const editComment = (
   id: string,
   commentId: string,
   body: string,
+  mentionIds: string[],
 ): Promise<TaskCommentView[]> =>
-  apiRequest(`/tasks/${id}/comments/${commentId}`, send('PATCH', { body }));
+  apiRequest(
+    `/tasks/${id}/comments/${commentId}`,
+    send('PATCH', { body, mentionIds }),
+  );
 
 export const deleteComment = (
   id: string,

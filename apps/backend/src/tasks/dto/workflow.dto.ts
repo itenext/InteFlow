@@ -14,6 +14,7 @@ import {
   MinLength,
   ValidateIf,
 } from 'class-validator';
+import { MAX_MENTIONS } from '@inteflow/shared';
 import { trim, trimOrNull } from '../../projects/dto/transforms.js';
 
 export class SubmitTaskDto {
@@ -106,4 +107,16 @@ export class CommentDto {
   @MinLength(1)
   @MaxLength(5000)
   body!: string;
+
+  @ApiProperty({
+    required: false,
+    type: [String],
+    description:
+      'People @mentioned in the body. Anyone who cannot see the task is dropped.',
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(MAX_MENTIONS)
+  @IsUUID('all', { each: true })
+  mentionIds?: string[];
 }
