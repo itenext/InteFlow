@@ -10,5 +10,6 @@ import { MeetingsService } from './meetings.service.js';
   imports: [ProjectsModule, TasksModule],
   controllers: [MeetingsController],
   providers: [MeetingsService, MeetingRemindersService],
+  exports: [MeetingsService],
 })
 export class MeetingsModule {}

@@ -60,6 +60,9 @@ export type TaskWithDetail = Prisma.TaskGetPayload<{
   include: typeof taskDetailInclude;
 }>;
 
+/** A task reference typed by a person, e.g. "WEB-12" (upper-case it first). */
+export const REF_PATTERN = /^([A-Z][A-Z0-9]{1,9})-(\d{1,9})$/;
+
 export function taskRef(task: { number: number; project: { key: string } }) {
   return `${task.project.key}-${task.number}`;
 }

@@ -29,5 +29,6 @@ import { MessagesService } from './messages.service.js';
     AttachmentsService,
     MaintenanceService,
   ],
+  exports: [ConversationAccessService],
 })
 export class CollaborationModule {}
