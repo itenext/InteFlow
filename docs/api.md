@@ -245,6 +245,16 @@ Pages belong to a project. Anyone who can see the project (its members and the A
 
 Mentions are kept only for the Admin and active project members, and notify with `MENTIONED` (entity `DOC`).
 
+### Search (before going live)
+
+One search over everything a person can already open; nothing else is found. Each kind follows its own feature's rule: projects and tasks for the Admin and current project members, messages in their direct conversations and in project conversations they can see, pages of projects they can see, meetings they organise or are invited to (the Admin sees all). Deleted messages and pages are never found.
+
+| Method | Path      | Auth      | Description                                                                                                                                                                                                                                                                                                                             |
+| ------ | --------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/search` | Signed in | `?q=` (2 to 100 characters; every word must appear, in any order, case ignored) and optional `kind=projects\|tasks\|messages\|docs\|meetings`. Returns `{ query, projects, tasks, messages, docs, meetings }`: 5 of each, or 20 of the one `kind`. Title matches come first, then the newest. A task ref like `WEB-12` finds that task. |
+
+Projects match name, key or description; tasks title or description; messages their text; pages title or text; meetings title, agenda or minutes. Messages and pages carry a `snippet` around the first match.
+
 ### Announcements (Stage 6)
 
 | Method | Path                         | Auth      | Description                                                                                         |

@@ -11,6 +11,23 @@
 | 7     | Reports and analytics                          | Done (merged) |
 | 8     | Testing and deployment                         | In progress   |
 
+## Before going live — Global search (2026-12-17)
+
+Second of the next feature list (after better tasks). Time tracking, planning views, templates, file hub, activity digest and Admin two-factor sign-in wait for your go.
+
+### Built
+
+- Search box in the top bar, opened with Ctrl+K (⌘K on a Mac) or "/" from any page. It finds projects, tasks, messages (project chats and direct messages), docs and meetings, grouped, with the matching words highlighted and a short extract for messages and pages. Typing a task ref such as `WEB-12` jumps to that task.
+- Only what you can already open is found: the same rules as each feature (project members and the Admin; your own direct messages; meetings you organise or are invited to). Deleted messages and pages are never found.
+- In the search box: arrow keys move, Enter opens, Tab switches between All, Projects, Tasks, Messages, Docs and Meetings (20 results for one kind instead of 5), Esc closes. With nothing typed, it lists the pages you can go to.
+- Keyboard shortcuts: "G" then a letter opens a page (D Dashboard, P Projects, T Tasks, C Communication, M Meetings, A Calendar, N Notifications); "?" shows the list. They are ignored while typing in a field.
+- No database change: searching uses the existing tables (enough for a team of 10). Full-text indexes can come later if it ever feels slow.
+
+### Verified
+
+- 6 new end-to-end tests: each kind and who can find it (members, outsiders, the Admin, invited people), task refs, every word in any order, `%` and `_` searched as text, title matches first and the limits, deleted messages and pages, a removed project member, direct messages, refused queries. Plus snippet unit tests. Full suite passes (116 e2e).
+- Team Member (light) and Admin (dark) in the browser, and on a phone width: Ctrl+K, results, Tab filter, Enter opens a task, ref search, "G P", "?", "/" and a direct message opening its conversation.
+
 ## Before going live — Better tasks (2026-12-16)
 
 First of the next feature list (then Ctrl+K search, time tracking, planning views, templates, file hub, activity digest, Admin two-factor sign-in). Built one at a time; the rest wait for your go.

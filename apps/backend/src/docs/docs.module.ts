@@ -8,5 +8,6 @@ import { DocsService } from './docs.service.js';
   imports: [ProjectsModule],
   controllers: [DocsController],
   providers: [DocsService],
+  exports: [DocsService],
 })
 export class DocsModule {}

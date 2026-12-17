@@ -10,3 +10,4 @@ export * from './reports.js';
 export * from './settings.js';
 export * from './meetings.js';
 export * from './docs.js';
+export * from './search.js';

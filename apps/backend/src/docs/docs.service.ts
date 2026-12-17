@@ -291,15 +291,16 @@ export class DocsService {
     });
   }
 
+  /** Pages this user may read: not deleted, in a project they can see. */
+  visibleWhere(actor: AuthUser): Prisma.DocPageWhereInput {
+    return { deletedAt: null, project: this.projects.visibleWhere(actor) };
+  }
+
   // -------------------------------------------------------------------------
 
   private async requireVisible(actor: AuthUser, id: string) {
     const page = await this.prisma.docPage.findFirst({
-      where: {
-        id,
-        deletedAt: null,
-        project: this.projects.visibleWhere(actor),
-      },
+      where: { id, ...this.visibleWhere(actor) },
       include: pageInclude,
     });
     if (!page) throw new NotFoundException(NOT_FOUND);

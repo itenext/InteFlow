@@ -23,6 +23,7 @@ import type { ListTasksQuery } from './dto/list-tasks.query.js';
 import { OrgClockService } from './org-clock.service.js';
 import { TaskAccessService } from './task-access.service.js';
 import {
+  REF_PATTERN,
   taskInclude,
   taskRef,
   toTaskDetail,
@@ -36,8 +37,6 @@ import {
   requireMilestoneInProject,
 } from './task-rules.js';
 import { allowedActions } from './task-state-machine.js';
-
-const REF_PATTERN = /^([A-Z][A-Z0-9]{1,9})-(\d{1,9})$/;
 
 @Injectable()
 export class TasksService {

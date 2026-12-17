@@ -6,6 +6,7 @@ import { Menu, X } from 'lucide-react';
 import type { PublicUser } from '@inteflow/shared';
 import { navigationFor } from '@/config/navigation';
 import { NotificationBell } from '@/components/features/collaboration/notification-bell';
+import { GlobalSearch } from '@/components/features/search/global-search';
 import { RealtimeProvider } from '@/contexts/realtime-context';
 import { Brand } from './brand';
 import { SidebarNav } from './sidebar-nav';
@@ -114,6 +115,7 @@ export function AppShell({ user, children }: AppShellProps) {
               </p>
             )}
             <div className="ml-auto flex items-center gap-1">
+              <GlobalSearch />
               <ThemeToggle />
               <NotificationBell />
               <UserMenu user={user} />
